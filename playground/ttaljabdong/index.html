@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>딸잡겜 - 일산</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <!-- Pretendard: 동적 서브셋(필요한 글자만 다운로드) + 비차단 로딩, 실패 시 기존 정적 CSS로 폴백 -->
+  <link rel="stylesheet" crossorigin media="print"
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css"
+        onload="this.media='all'"
+        onerror="var l=document.createElement('link');l.rel='stylesheet';l.crossOrigin='';l.href='https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css';document.head.appendChild(l);" />
   <script>
     // Three.js 다중 CDN 순차 폴백 로더
     window.__threeReady = false;
@@ -29,7 +35,7 @@
       document.head.appendChild(s);
     };
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer
           onerror="window.__loadThreeFallback(0)"
           onload="window.__threeReady = true; if (typeof window.__onThreeLoaded === 'function') window.__onThreeLoaded();"></script>
   <style>
@@ -45,15 +51,15 @@
     }
     .glass-pill {
       background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(14px) saturate(160%);
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
+ 
+ 
       border: 1px solid rgba(255, 255, 255, 0.78);
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
     }
     .glass-dark {
-      background: rgba(15, 23, 42, 0.82);
-      backdrop-filter: blur(14px) saturate(160%);
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      background: rgba(15, 23, 42, 0.9);
+ 
+ 
       border: 1px solid rgba(255, 255, 255, 0.18);
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
     }
@@ -126,7 +132,7 @@
     #capture-toast {
       position: fixed; top: calc(max(env(safe-area-inset-top, 10px), 10px) + 100px); left: 50%;
       transform: translate(-50%, -140%) scale(0.96); opacity: 0; width: min(92vw, 390px);
-      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(18px);
+      background: rgba(255, 255, 255, 0.96); 
       border-radius: 22px; padding: 11px 14px;
       box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
       z-index: 45; pointer-events: none;
@@ -241,7 +247,7 @@
     }
     #joystick-zone {
       width: 118px; height: 118px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.3);
       border: 1.5px solid rgba(255, 255, 255, 0.5); position: relative;
       pointer-events: auto; touch-action: none;
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25);
@@ -276,7 +282,7 @@
     /* 뛰기/부스터 버튼 */
     #sprint-btn {
       width: 66px; height: 66px; border-radius: 22px;
-      background: rgba(15, 23, 42, 0.76); backdrop-filter: blur(12px);
+      background: rgba(15, 23, 42, 0.76); 
       border: 1.5px solid rgba(255, 255, 255, 0.38); color: #fff;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -286,13 +292,13 @@
       transform: scale(0.93); background: linear-gradient(145deg, #f59e0b, #ea580c); border-color: #fef08a;
     }
     #stamina-bar-wrap { width: 40px; height: 4px; background: rgba(255, 255, 255, 0.22); border-radius: 999px; overflow: hidden; margin-top: 2px; }
-    #stamina-bar-fill { width: 100%; height: 100%; background: #FFD60A; }
+    #stamina-bar-fill { width: 100%; height: 100%; background: #FFD60A; transform-origin: left center; will-change: transform; }
 
     /* 주 액션 컬럼 (촬영 셔터 + 폰 들기 / 무기 공격 버튼) */
     #primary-action-col { display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: auto; }
     #shutter-btn {
       width: 68px; height: 68px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.3);
       border: 4px solid #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.38);
       display: none; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation;
     }
@@ -695,6 +701,11 @@
     (function () {
       'use strict';
 
+      // 2D 거리: Math.hypot 은 느리므로 sqrt 기반으로 대체
+      const hyp = (a, b) => Math.sqrt(a * a + b * b);
+      // 값이 바뀔 때만 DOM 갱신
+      function setText(el, t) { if (el._t !== t) { el._t = t; el.textContent = t; } }
+
       // =========================================================================
       // 1. 스토리지 및 랭킹 유틸리티
       // =========================================================================
@@ -712,13 +723,16 @@
         memTotal = s;
         try { localStorage.setItem(KEY_TOTAL, String(s)); } catch (e) {}
       }
+      let bestCache = -1;
       function getBestPoints() {
-        try { return Math.max(0, parseInt(localStorage.getItem(KEY_BEST) || '0', 10) || 0); }
-        catch (e) { return memBest; }
+        if (bestCache >= 0) return bestCache;
+        try { bestCache = Math.max(0, parseInt(localStorage.getItem(KEY_BEST) || '0', 10) || 0); }
+        catch (e) { bestCache = memBest; }
+        return bestCache;
       }
       function saveBestPoints(v) {
         const s = Math.max(0, Math.floor(v));
-        memBest = s;
+        memBest = s; bestCache = s;
         try { localStorage.setItem(KEY_BEST, String(s)); } catch (e) {}
       }
       function calcTopPercent(pts) {
@@ -944,16 +958,25 @@
         return false;
       }
 
+      const ZONES = {
+        MUNCHON: { id: 'MUNCHON', short: '문촌·강선마을 단지', full: '경기도 고양시 일산서구 주엽동 문촌·강선마을' },
+        LAKEPARK: { id: 'LAKEPARK', short: '일산호수공원 산책로', full: '경기도 고양시 일산동구 장항동 일산호수공원' },
+        KINTEX_WEST: { id: 'KINTEX_WEST', short: '킨텍스 야외전시광장', full: '경기도 고양시 일산서구 대화동 킨텍스 광장' },
+        HUGOK: { id: 'HUGOK', short: '후곡마을 학원가', full: '경기도 고양시 일산서구 일산동 후곡마을 학원가' },
+        JUYEOP: { id: 'JUYEOP', short: '주엽역 · 그랜드백화점', full: '경기도 고양시 일산서구 주엽역 그랜드백화점 일산점' },
+        ONEMOUNT: { id: 'ONEMOUNT', short: '원마운트 · 호수공원', full: '경기도 고양시 일산서구 대화동 원마운트·호수공원' },
+        KINTEX: { id: 'KINTEX', short: '킨텍스 제1·2전시장', full: '경기도 고양시 일산서구 킨텍스(KINTEX) 전시장' }
+      };
       function getIlsanZone(x, z) {
         if (Math.abs(x) > 110) {
-          if (z < -20) return { id: 'MUNCHON', short: '문촌·강선마을 단지', full: '경기도 고양시 일산서구 주엽동 문촌·강선마을' };
-          if (z < 450) return { id: 'LAKEPARK', short: '일산호수공원 산책로', full: '경기도 고양시 일산동구 장항동 일산호수공원' };
-          return { id: 'KINTEX_WEST', short: '킨텍스 야외전시광장', full: '경기도 고양시 일산서구 대화동 킨텍스 광장' };
+          if (z < -20) return ZONES.MUNCHON;
+          if (z < 450) return ZONES.LAKEPARK;
+          return ZONES.KINTEX_WEST;
         }
-        if (z < -480) return { id: 'HUGOK', short: '후곡마을 학원가', full: '경기도 고양시 일산서구 일산동 후곡마을 학원가' };
-        if (z < -10) return { id: 'JUYEOP', short: '주엽역 · 그랜드백화점', full: '경기도 고양시 일산서구 주엽역 그랜드백화점 일산점' };
-        if (z < 450) return { id: 'ONEMOUNT', short: '원마운트 · 호수공원', full: '경기도 고양시 일산서구 대화동 원마운트·호수공원' };
-        return { id: 'KINTEX', short: '킨텍스 제1·2전시장', full: '경기도 고양시 일산서구 킨텍스(KINTEX) 전시장' };
+        if (z < -480) return ZONES.HUGOK;
+        if (z < -10) return ZONES.JUYEOP;
+        if (z < 450) return ZONES.ONEMOUNT;
+        return ZONES.KINTEX;
       }
 
       (function renderGuideModal() {
@@ -1043,8 +1066,108 @@
       const MatPool = {};
       const TexPool = {};
       const PlateMatPool = {};
+      // 번호판 텍스처는 18종만 만들어 재사용 (기존: 스폰마다 새 캔버스 텍스처 생성 → 메모리/히칭)
+      const PLATE_NUMS = Array.from({ length: 18 }, () => String(1000 + Math.floor(Math.random() * 8999)));
 
       let _tmpV1 = null, _tmpV2 = null, _tmpProj = null;
+
+      // 지오메트리를 변환(회전→이동)해서 복제
+      function bake(geo, x, y, z, rx, ry, rz) {
+        const g = geo.clone();
+        if (rx) g.rotateX(rx);
+        if (ry) g.rotateY(ry);
+        if (rz) g.rotateZ(rz);
+        g.translate(x || 0, y || 0, z || 0);
+        return g;
+      }
+      function mergeAndFree(geos) {
+        const m = mergeBufferGeometries(geos);
+        for (let i = 0; i < geos.length; i++) geos[i].dispose();
+        return m;
+      }
+      // 버텍스 컬러로 구워서 서로 다른 색 파츠를 1개의 드로우콜로 합침
+      function mergeColored(items) {
+        let total = 0;
+        const prepared = [];
+        for (let i = 0; i < items.length; i++) {
+          const g = items[i].geo.index ? items[i].geo.toNonIndexed() : items[i].geo.clone();
+          if (!g.attributes.normal) g.computeVertexNormals();
+          total += g.attributes.position.count;
+          prepared.push({ g, c: new THREE.Color(items[i].hex) });
+        }
+        const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), col = new Float32Array(total * 3);
+        let off = 0;
+        for (let i = 0; i < prepared.length; i++) {
+          const g = prepared[i].g, c = prepared[i].c, n = g.attributes.position.count;
+          pos.set(g.attributes.position.array, off * 3);
+          nor.set(g.attributes.normal.array, off * 3);
+          for (let k = 0; k < n; k++) { const o = (off + k) * 3; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; }
+          off += n; g.dispose();
+        }
+        const merged = new THREE.BufferGeometry();
+        merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        merged.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        merged.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        return merged;
+      }
+      function freezeStatic(obj) {
+        obj.traverse(c => { c.updateMatrix(); c.matrixAutoUpdate = false; });
+      }
+
+      // 차량/오토바이: 파츠를 재질별로 병합한 지오메트리를 1회만 만들어 캐시 (드로우콜 약 40~50% 감소)
+      const CarGeoCache = {};
+      function getCarGeos(vType) {
+        if (CarGeoCache[vType]) return CarGeoCache[vType];
+        let out;
+        if (vType === 'BUS') {
+          const wheels = [];
+          [-2.4, 2.4].forEach(wz => [-1.05, 1.05].forEach(wx => wheels.push(bake(GeoPool.busWheel, wx, 0.46, wz, 0, 0, Math.PI / 2))));
+          out = {
+            shadow: bake(new THREE.PlaneGeometry(2.6, 8.1), 0, 0.05, 0, -Math.PI / 2),
+            body: bake(GeoPool.busBody, 0, 1.55, 0),
+            stripe: bake(GeoPool.busStripe, 0, 1.15, 0),
+            glass: mergeAndFree([bake(GeoPool.busWind, 0, 1.95, -3.91), bake(GeoPool.busGlass, 0, 1.95, 0.1)]),
+            wheels: mergeAndFree(wheels)
+          };
+        } else {
+          const isSUV = vType === 'SUV';
+          const lowH = isSUV ? 0.74 : 0.56, cabH = isSUV ? 0.64 : 0.52;
+          const cabY = 0.35 + lowH + cabH / 2 - 0.03, cabZ = isSUV ? 0.25 : 0.15;
+          const wheels = [], heads = [], tails = [];
+          [-1.35, 1.35].forEach(wz => [-0.88, 0.88].forEach(wx => wheels.push(bake(GeoPool.carWheel, wx, 0.36, wz, 0, 0, Math.PI / 2))));
+          [-0.64, 0.64].forEach(lx => {
+            heads.push(bake(GeoPool.carLight, lx, 0.68, -2.18));
+            tails.push(bake(GeoPool.carLight, lx, 0.72, 2.18));
+          });
+          out = {
+            shadow: bake(new THREE.PlaneGeometry(2.15, 4.65), 0, 0.05, 0, -Math.PI / 2),
+            body: mergeAndFree([
+              bake(isSUV ? GeoPool.suvLow : GeoPool.sedanLow, 0, 0.35 + lowH / 2, 0),
+              bake(isSUV ? GeoPool.suvCab : GeoPool.sedanCab, 0, cabY, cabZ)
+            ]),
+            glass: bake(isSUV ? GeoPool.suvWin : GeoPool.sedanWin, 0, cabY, cabZ),
+            wheels: mergeAndFree(wheels), head: mergeAndFree(heads), tail: mergeAndFree(tails)
+          };
+        }
+        CarGeoCache[vType] = out;
+        return out;
+      }
+      let _scooterGeos = null;
+      function getScooterGeos() {
+        if (_scooterGeos) return _scooterGeos;
+        _scooterGeos = {
+          shadow: bake(new THREE.PlaneGeometry(0.95, 1.9), 0, 0.05, 0, -Math.PI / 2),
+          wheels: mergeAndFree([
+            bake(GeoPool.motoWheel, 0, 0.34, -0.78, 0, 0, Math.PI / 2),
+            bake(GeoPool.motoWheel, 0, 0.34, 0.78, 0, 0, Math.PI / 2)
+          ]),
+          body: mergeAndFree([
+            bake(GeoPool.motoChassis, 0, 0.58, 0),
+            bake(GeoPool.motoHandle, 0, 1.02, -0.58)
+          ])
+        };
+        return _scooterGeos;
+      }
 
       function initResourcePools() {
         if (GeoPool.ready || typeof THREE === 'undefined') return;
@@ -1134,7 +1257,23 @@
         MatPool.cars = [0xf8fafc, 0x1e293b, 0x64748b, 0x94a3b8, 0x0284c7, 0xdc2626, 0xd97706].map(c => new THREE.MeshLambertMaterial({ color: c }));
         MatPool.coats = [0x334155, 0x0f172a, 0x2563eb, 0xd97706, 0x059669, 0x7c3aed, 0xe11d48].map(c => new THREE.MeshLambertMaterial({ color: c }));
 
+        // 가로수(줄기+수관)를 1개 메시로 병합
+        MatPool.vcolor = new THREE.MeshLambertMaterial({ vertexColors: true });
+        GeoPool.treeGreen = mergeColored([
+          { geo: bake(GeoPool.treeTrunk, 0, 1.2, 0), hex: 0x78350f },
+          { geo: bake(GeoPool.treeCrown, 0, 3.2, 0), hex: 0x22c55e }
+        ]);
+        GeoPool.treeGinkgo = mergeColored([
+          { geo: bake(GeoPool.treeTrunk, 0, 1.2, 0), hex: 0x78350f },
+          { geo: bake(GeoPool.treeCrown, 0, 3.2, 0), hex: 0xeab308 }
+        ]);
+
         GeoPool.ready = true;
+
+        // 번호판 재질 미리 생성(플레이 중 텍스처 업로드 히칭 방지)
+        for (let i = 0; i < PLATE_NUMS.length; i++) getPlateMaterial(PLATE_NUMS[i], 'NORMAL');
+        getPlateMaterial('', 'PLATE_OBSCURED');
+        getPlateMaterial('', 'PLATE_MISSING');
       }
 
       function makeSignTexture(key, bg, fg, title, sub, accent, w, h) {
@@ -1217,6 +1356,15 @@
       let loopStarted = false;
       let screenShake = 0;
 
+      // 타게팅 UI 변경 감지 캐시
+      let _retCls = '', _shutterReady = false, _wxCls = '', _hpShown = false, _hpPct = -1;
+      let _lastStam = 100, _stampZoneId = '';
+      const _lockObj = { type: null, entity: null };
+
+      // 적응형 해상도 (프레임이 느리면 단계적으로 해상도를 낮춤 — 올리지는 않아 깜빡임 방지)
+      const MIN_PR = 0.75;
+      let curPR = 1, perfAcc = 0, perfN = 0, perfWarm = 2.5;
+
       let mountedVehicle = null;
       let nearbyMountCandidate = null;
 
@@ -1237,7 +1385,7 @@
 
       const canvas = document.getElementById('game-canvas');
       const minimapCanvas = document.getElementById('minimap-canvas');
-      const mmCtx = minimapCanvas.getContext('2d');
+      const mmCtx = minimapCanvas.getContext('2d', { alpha: false });
 
       const hudScoreEl = document.getElementById('hud-score');
       const hudBestEl = document.getElementById('hud-best');
@@ -1507,6 +1655,7 @@
 
       function registerDestructible(mesh, x, z, radius, colorHex, label) {
         const item = { mesh, x, z, radius, colorHex, label, broken: false, vx: 0, vy: 0, vz: 0, rotVel: 0, fallTimer: 0 };
+        freezeStatic(mesh); // 부서지기 전까지는 행렬 재계산 불필요
         destructibles.push(item);
         propsGrid.insert(item, x, z);
         return item;
@@ -1515,18 +1664,10 @@
       function buildScooterMesh(violationKey, isParked) {
         initResourcePools();
         const group = new THREE.Group();
-        const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.9), MatPool.shadow);
-        sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; group.add(sh);
-
-        const fw = new THREE.Mesh(GeoPool.motoWheel, MatPool.tire);
-        fw.rotation.z = Math.PI / 2; fw.position.set(0, 0.34, -0.78); group.add(fw);
-        const rw = new THREE.Mesh(GeoPool.motoWheel, MatPool.tire);
-        rw.rotation.z = Math.PI / 2; rw.position.set(0, 0.34, 0.78); group.add(rw);
-
-        const chassis = new THREE.Mesh(GeoPool.motoChassis, MatPool.chassis);
-        chassis.position.set(0, 0.58, 0); group.add(chassis);
-        const handle = new THREE.Mesh(GeoPool.motoHandle, MatPool.chassis);
-        handle.position.set(0, 1.02, -0.58); group.add(handle);
+        const SG = getScooterGeos();
+        group.add(new THREE.Mesh(SG.shadow, MatPool.shadow));
+        group.add(new THREE.Mesh(SG.wheels, MatPool.tire));
+        group.add(new THREE.Mesh(SG.body, MatPool.chassis));
 
         const hl = new THREE.Mesh(GeoPool.motoHead, isParked ? MatPool.headOff : MatPool.headOn);
         hl.position.set(0, 0.92, -0.75); group.add(hl);
@@ -1536,7 +1677,7 @@
         const box = new THREE.Mesh(GeoPool.motoBox, MatPool.boxes[Math.floor(Math.random() * MatPool.boxes.length)]);
         box.position.set(0, 1.05, 0.68); group.add(box);
 
-        const plateNum = String(1000 + Math.floor(Math.random() * 8999));
+        const plateNum = PLATE_NUMS[Math.floor(Math.random() * PLATE_NUMS.length)];
         const pState = violationKey === 'PLATE_OBSCURED' ? 'PLATE_OBSCURED' : (violationKey === 'PLATE_MISSING' ? 'PLATE_MISSING' : 'NORMAL');
         const plate = new THREE.Mesh(GeoPool.motoPlate, getPlateMaterial(plateNum, pState));
         plate.position.set(0, 0.56, 0.99); group.add(plate);
@@ -1700,31 +1841,19 @@
       function buildCarMesh(vType) {
         initResourcePools();
         const group = new THREE.Group();
+        const G = getCarGeos(vType);
+        group.add(new THREE.Mesh(G.shadow, MatPool.shadow));
         if (vType === 'BUS') {
-          const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8.1), MatPool.shadow); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; group.add(sh);
-          const body = new THREE.Mesh(GeoPool.busBody, Math.random() < 0.55 ? MatPool.busBlue : MatPool.busGreen); body.position.set(0, 1.55, 0); group.add(body);
-          const stripe = new THREE.Mesh(GeoPool.busStripe, MatPool.white); stripe.position.set(0, 1.15, 0); group.add(stripe);
-          const wind = new THREE.Mesh(GeoPool.busWind, MatPool.darkGlass); wind.position.set(0, 1.95, -3.91); group.add(wind);
-          const glass = new THREE.Mesh(GeoPool.busGlass, MatPool.darkGlass); glass.position.set(0, 1.95, 0.1); group.add(glass);
-          [-2.4, 2.4].forEach(wz => [-1.05, 1.05].forEach(wx => {
-            const w = new THREE.Mesh(GeoPool.busWheel, MatPool.tire); w.rotation.z = Math.PI / 2; w.position.set(wx, 0.46, wz); group.add(w);
-          }));
+          group.add(new THREE.Mesh(G.body, Math.random() < 0.55 ? MatPool.busBlue : MatPool.busGreen));
+          group.add(new THREE.Mesh(G.stripe, MatPool.white));
+          group.add(new THREE.Mesh(G.glass, MatPool.darkGlass));
+          group.add(new THREE.Mesh(G.wheels, MatPool.tire));
         } else {
-          const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 4.65), MatPool.shadow); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; group.add(sh);
-          const isSUV = vType === 'SUV';
-          const cMat = MatPool.cars[Math.floor(Math.random() * MatPool.cars.length)];
-          const lowH = isSUV ? 0.74 : 0.56;
-          const low = new THREE.Mesh(isSUV ? GeoPool.suvLow : GeoPool.sedanLow, cMat); low.position.set(0, 0.35 + lowH / 2, 0); group.add(low);
-          const cabH = isSUV ? 0.64 : 0.52;
-          const cab = new THREE.Mesh(isSUV ? GeoPool.suvCab : GeoPool.sedanCab, cMat); cab.position.set(0, 0.35 + lowH + cabH / 2 - 0.03, isSUV ? 0.25 : 0.15); group.add(cab);
-          const win = new THREE.Mesh(isSUV ? GeoPool.suvWin : GeoPool.sedanWin, MatPool.darkGlass); win.position.copy(cab.position); group.add(win);
-          [-1.35, 1.35].forEach(wz => [-0.88, 0.88].forEach(wx => {
-            const w = new THREE.Mesh(GeoPool.carWheel, MatPool.tire); w.rotation.z = Math.PI / 2; w.position.set(wx, 0.36, wz); group.add(w);
-          }));
-          [-0.64, 0.64].forEach(lx => {
-            const hl = new THREE.Mesh(GeoPool.carLight, MatPool.headOn); hl.position.set(lx, 0.68, -2.18); group.add(hl);
-            const tl = new THREE.Mesh(GeoPool.carLight, MatPool.tailOn); tl.position.set(lx, 0.72, 2.18); group.add(tl);
-          });
+          group.add(new THREE.Mesh(G.body, MatPool.cars[Math.floor(Math.random() * MatPool.cars.length)]));
+          group.add(new THREE.Mesh(G.glass, MatPool.darkGlass));
+          group.add(new THREE.Mesh(G.wheels, MatPool.tire));
+          group.add(new THREE.Mesh(G.head, MatPool.headOn));
+          group.add(new THREE.Mesh(G.tail, MatPool.tailOn));
         }
         return group;
       }
@@ -1819,18 +1948,21 @@
           renderer = new THREE.WebGLRenderer({
             canvas: canvas,
             antialias: window.devicePixelRatio <= 1.5,
-            preserveDrawingBuffer: true,
-            powerPreference: 'high-performance'
+                        powerPreference: 'high-performance'
           });
           renderer.shadowMap.enabled = false;
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+          curPR = Math.min(window.devicePixelRatio || 1, 1.75);
+          renderer.setPixelRatio(curPR);
           renderer.setSize(window.innerWidth, window.innerHeight);
 
           scene = new THREE.Scene();
           scene.background = new THREE.Color(0x9bd4f5);
           scene.fog = new THREE.FogExp2(0xb6e1f8, 0.0042);
 
-          camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 300);
+          camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 300);
+          camera.rotation.order = 'YXZ';
+          camera.position.set(player.pos.x, player.pos.y, player.pos.z);
+          camera.rotation.y = player.yaw;
           buildFirstPersonViewmodel();
           clock = new THREE.Clock();
 
@@ -1840,12 +1972,23 @@
           scene.add(sun);
 
           // 전체 도시 지반 (잔디/보도 블록 베이스)
-          const groundMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(960, 1860),
-            new THREE.MeshLambertMaterial({ color: 0xcbd5e1 })
-          );
-          groundMesh.rotation.x = -Math.PI / 2;
-          groundMesh.position.y = 0.12;
+          // 도로 구간을 뚫어 둔 인도 바닥 (도로가 바닥 아래에 묻히던 문제 해결, 단차 0.11m 유지)
+          const groundGeos = [];
+          (function () {
+            const zb = [-930];
+            CROSS_AVENUES_Z.forEach(cz => { zb.push(cz - ROAD_HALF_W, cz + ROAD_HALF_W); });
+            zb.push(930);
+            [[-480, -ROAD_HALF_W], [ROAD_HALF_W, 480]].forEach(xr => {
+              for (let k = 0; k < zb.length; k += 2) {
+                const w = xr[1] - xr[0], d = zb[k + 1] - zb[k];
+                const g = new THREE.PlaneGeometry(w, d);
+                g.rotateX(-Math.PI / 2);
+                g.translate((xr[0] + xr[1]) / 2, 0.12, (zb[k] + zb[k + 1]) / 2);
+                groundGeos.push(g);
+              }
+            });
+          })();
+          const groundMesh = new THREE.Mesh(mergeBufferGeometries(groundGeos), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
           scene.add(groundMesh);
 
           // 도로 아스팔트 텍스처
@@ -1861,7 +2004,7 @@
 
           const roadTexEW = roadTexNS.clone();
           roadTexEW.needsUpdate = true;
-          roadTexEW.repeat.set(1, 90);
+          roadTexEW.repeat.set(1, 95);
 
           // 1) 남북 중앙로 (1800m)
           const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 1820), new THREE.MeshLambertMaterial({ map: roadTexNS }));
@@ -1869,11 +2012,11 @@
           scene.add(nsRoad);
 
           // 2) 동서 3대 교차 대로 (각 900m)
-          const ewMat = new THREE.MeshLambertMaterial({ map: roadTexEW });
+          const ewMat = new THREE.MeshLambertMaterial({ map: roadTexEW, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
           CROSS_AVENUES_Z.forEach(cz => {
-            const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 920), ewMat);
+            const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 960), ewMat);
             ewRoad.rotation.x = -Math.PI / 2;
-            ewRoad.rotation.y = Math.PI / 2;
+            ewRoad.rotation.z = Math.PI / 2; // 면 안에서 90° 돌려 가로(동서) 방향으로 눕힘
             ewRoad.position.set(0, 0.015, cz);
             scene.add(ewRoad);
           });
@@ -1883,7 +2026,7 @@
           const intersectionZs = [-700, -450, -250, -40, 220, 440, 650];
           intersectionZs.forEach((cz, idx) => {
             for (let x = -9.6; x <= 9.6; x += 1.2) {
-              const st = new THREE.PlaneGeometry(0.68, 4.6); st.rotateX(-Math.PI / 2); st.translate(x, 0.02, cz - 14);
+              const st = new THREE.PlaneGeometry(0.68, 4.6); st.rotateX(-Math.PI / 2); st.translate(x, 0.045, cz - 14);
               whiteGeos.push(st);
             }
             const poleGroup = new THREE.Group();
@@ -2071,6 +2214,9 @@
             }
           }
 
+          // 정적 월드는 행렬 자동 갱신 중단 (매 프레임 수천 개 오브젝트 행렬 계산 제거)
+          scene.children.forEach(o => { if (o.isMesh || o.isGroup) freezeStatic(o); });
+
           // 파편 파티클 풀 사전 생성 (Zero-GC)
           for (let i = 0; i < MAX_PARTICLES; i++) {
             const pm = new THREE.Mesh(GeoPool.debrisCube, new THREE.MeshLambertMaterial({ color: 0xffffff }));
@@ -2100,9 +2246,7 @@
           const isGinkgo = (z >= 0 && z <= 420);
 
           [-11.8, 11.8].forEach(tx => {
-            const treeG = new THREE.Group();
-            const tr = new THREE.Mesh(GeoPool.treeTrunk, MatPool.trunk); tr.position.y = 1.2; treeG.add(tr);
-            const cr = new THREE.Mesh(GeoPool.treeCrown, isGinkgo ? MatPool.crownGinkgo : MatPool.crownGreen); cr.position.y = 3.2; treeG.add(cr);
+            const treeG = new THREE.Mesh(isGinkgo ? GeoPool.treeGinkgo : GeoPool.treeGreen, MatPool.vcolor);
             treeG.position.set(tx, 0.16, z);
             scene.add(treeG);
             registerDestructible(treeG, tx, z, 0.75, isGinkgo ? 0xeab308 : 0x22c55e, '가로수');
@@ -2138,9 +2282,7 @@
           for (let x = -400; x <= 400; x += 28) {
             if (Math.abs(x) < 24) continue;
             [-11.8, 11.8].forEach(dz => {
-              const treeG = new THREE.Group();
-              const tr = new THREE.Mesh(GeoPool.treeTrunk, MatPool.trunk); tr.position.y = 1.2; treeG.add(tr);
-              const cr = new THREE.Mesh(GeoPool.treeCrown, MatPool.crownGreen); cr.position.y = 3.2; treeG.add(cr);
+              const treeG = new THREE.Mesh(GeoPool.treeGreen, MatPool.vcolor);
               treeG.position.set(x, 0.16, cz + dz);
               scene.add(treeG);
               registerDestructible(treeG, x, cz + dz, 0.75, 0x22c55e, '가로수');
@@ -2256,7 +2398,7 @@
           if (b.destroyed || (mountedVehicle && mountedVehicle.entity === b)) continue;
           const dx = b.mesh.position.x - player.pos.x;
           const dz = b.mesh.position.z - player.pos.z;
-          const dist = Math.hypot(dx, dz);
+          const dist = hyp(dx, dz);
           if (dist <= minDist && dist > 0.01) {
             const dot = (dx / dist) * fwdX + (dz / dist) * fwdZ;
             if (dot > 0.45) {
@@ -2291,7 +2433,7 @@
           if (mountedVehicle && mountedVehicle.entity === c) continue;
           const dx = c.mesh.position.x - player.pos.x;
           const dz = c.mesh.position.z - player.pos.z;
-          const dist = Math.hypot(dx, dz);
+          const dist = hyp(dx, dz);
           if (dist <= wp.range + 1.2) {
             sfx.metalHit(true);
             sessionScore = Math.max(0, sessionScore - 150);
@@ -2401,7 +2543,7 @@
         const maxR = rect.width * 0.36;
         let dx = cx - (rect.left + rect.width / 2);
         let dy = cy - (rect.top + rect.height / 2);
-        const dist = Math.hypot(dx, dy);
+        const dist = hyp(dx, dy);
         if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
         joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
         joyVec.x = dx / maxR; joyVec.y = dy / maxR;
@@ -2465,7 +2607,7 @@
       });
       window.addEventListener('mouseup', (e) => {
         if (isMouseDragging && isPlaying && currentWeaponIdx > 0) {
-          if (Math.hypot(e.clientX - mouseDownX, e.clientY - mouseDownY) < 6) performWeaponAttack();
+          if (hyp(e.clientX - mouseDownX, e.clientY - mouseDownY) < 6) performWeaponAttack();
         }
         isMouseDragging = false;
       });
@@ -2510,15 +2652,27 @@
           raisePhoneBtn.classList.remove('active');
           raisePhoneLabel.textContent = '휴대폰 들기';
           shutterBtn.classList.remove('visible', 'ready');
+          _shutterReady = false;
           if (camera) { camera.fov = 62; camera.updateProjectionMatrix(); }
           lockedTarget = null;
         }
       }
       raisePhoneBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!activeConfrontation) togglePhoneMode(); });
 
+      const _snapCanvas = document.createElement('canvas');
+      const _snapCtx = _snapCanvas.getContext('2d');
       function captureCanvasSnapshot() {
         try {
-          if (renderer && scene && camera) { renderer.render(scene, camera); return canvas.toDataURL('image/jpeg', 0.6); }
+          if (renderer && scene && camera) {
+            renderer.render(scene, camera);
+            // 썸네일용으로 축소 (풀해상도 JPEG 인코딩 → 프레임 끊김/메모리 낭비 방지)
+            const sw = 360;
+            const sh = Math.max(1, Math.round(sw * canvas.height / Math.max(1, canvas.width)));
+            if (_snapCanvas.width !== sw) _snapCanvas.width = sw;
+            if (_snapCanvas.height !== sh) _snapCanvas.height = sh;
+            _snapCtx.drawImage(canvas, 0, 0, sw, sh);
+            return _snapCanvas.toDataURL('image/jpeg', 0.7);
+          }
         } catch (e) {}
         return '';
       }
@@ -2533,7 +2687,7 @@
         const worldDist = camera.position.distanceTo(bike.mesh.position);
 
         _tmpProj.copy(bike.mesh.position); _tmpProj.y += 0.85; _tmpProj.project(camera);
-        const centerDist = Math.hypot(_tmpProj.x, _tmpProj.y);
+        const centerDist = hyp(_tmpProj.x, _tmpProj.y);
 
         if (rearDot <= 0.25) {
           return {
@@ -2684,19 +2838,30 @@
       }
       shutterBtn.addEventListener('click', (e) => { e.stopPropagation(); takeEvidencePhoto(); });
 
+      function setReticleState(cls) {
+        if (cls !== _retCls) {
+          reticle.classList.remove('locked-ready', 'locked-amber', 'locked-danger', 'locked-normal');
+          if (cls) reticle.classList.add(cls);
+          _retCls = cls;
+        }
+      }
+      function setShutterReady(on) {
+        if (on !== _shutterReady) { shutterBtn.classList.toggle('ready', on); _shutterReady = on; }
+      }
+
       function updateTargetingSystems() {
         if (!camera || !_tmpProj) return;
 
         // 1) 카메라 모드 조준
         if (isPhoneRaised) {
-          let best = null, minCD = 0.25;
+          let bestEnt = null, bestType = null, minCD = 0.25;
           for (let i = 0; i < motorcycles.length; i++) {
             const b = motorcycles[i];
             if (b.captured || b.destroyed || (mountedVehicle && mountedVehicle.entity === b)) continue;
             _tmpProj.copy(b.mesh.position); _tmpProj.y += 0.95; _tmpProj.project(camera);
             if (_tmpProj.z > 0 && _tmpProj.z < 1) {
-              const cd = Math.hypot(_tmpProj.x, _tmpProj.y);
-              if (cd < minCD && camera.position.distanceTo(b.mesh.position) < 72) { minCD = cd; best = { type: 'MOTO', entity: b }; }
+              const cd = hyp(_tmpProj.x, _tmpProj.y);
+              if (cd < minCD && camera.position.distanceTo(b.mesh.position) < 72) { minCD = cd; bestEnt = b; bestType = 'MOTO'; }
             }
           }
           for (let i = 0; i < vehicles.length; i++) {
@@ -2704,38 +2869,39 @@
             if (mountedVehicle && mountedVehicle.entity === c) continue;
             _tmpProj.copy(c.mesh.position); _tmpProj.y += 1.1; _tmpProj.project(camera);
             if (_tmpProj.z > 0 && _tmpProj.z < 1) {
-              const cd = Math.hypot(_tmpProj.x, _tmpProj.y);
-              if (cd < minCD && camera.position.distanceTo(c.mesh.position) < 72) { minCD = cd; best = { type: 'CAR', entity: c }; }
+              const cd = hyp(_tmpProj.x, _tmpProj.y);
+              if (cd < minCD && camera.position.distanceTo(c.mesh.position) < 72) { minCD = cd; bestEnt = c; bestType = 'CAR'; }
             }
           }
 
-          lockedTarget = best;
-          reticle.classList.remove('locked-ready', 'locked-amber', 'locked-danger', 'locked-normal');
-          shutterBtn.classList.remove('ready');
+          if (bestEnt) { _lockObj.type = bestType; _lockObj.entity = bestEnt; lockedTarget = _lockObj; }
+          else lockedTarget = null;
 
           if (lockedTarget) {
             if (lockedTarget.type === 'MOTO') {
               const b = lockedTarget.entity;
               const ev = evaluateMotorcycleShot(b);
-              reticleSub.textContent = ev.hint;
+              setText(reticleSub, ev.hint);
               let vKey = b.violationKey;
               if (!vKey && b.isParked && isOnSidewalkSurface(b.mesh.position.x, b.mesh.position.z)) vKey = 'PARKED_SIDEWALK';
 
               if (!ev.valid) {
-                reticle.classList.add(ev.status === 'DANGER' ? 'locked-danger' : 'locked-amber');
-                reticleLabel.textContent = vKey ? VIOLATIONS[vKey].name : (b.isParked ? '지정구역 주차 오토바이' : '주행 오토바이');
+                setReticleState(ev.status === 'DANGER' ? 'locked-danger' : 'locked-amber'); setShutterReady(false);
+                setText(reticleLabel, vKey ? VIOLATIONS[vKey].name : (b.isParked ? '지정구역 주차 오토바이' : '주행 오토바이'));
               } else if (vKey) {
-                reticle.classList.add('locked-ready'); shutterBtn.classList.add('ready');
-                reticleLabel.textContent = VIOLATIONS[vKey].reticleText;
+                setReticleState('locked-ready'); setShutterReady(true);
+                setText(reticleLabel, VIOLATIONS[vKey].reticleText);
               } else {
-                reticle.classList.add('locked-normal');
-                reticleLabel.textContent = b.isParked ? '지정구역 정상 주차' : '정상 주행 오토바이';
+                setReticleState('locked-normal'); setShutterReady(false);
+                setText(reticleLabel, b.isParked ? '지정구역 정상 주차' : '정상 주행 오토바이');
               }
             } else {
-              reticle.classList.add('locked-normal');
-              reticleSub.textContent = '일반 차량 · 신고 대상 아님';
-              reticleLabel.textContent = lockedTarget.entity.type === 'BUS' ? '일반 시내버스 (준법)' : '일반 승용차 (준법)';
+              setReticleState('locked-normal'); setShutterReady(false);
+              setText(reticleSub, '일반 차량 · 신고 대상 아님');
+              setText(reticleLabel, lockedTarget.entity.type === 'BUS' ? '일반 시내버스 (준법)' : '일반 승용차 (준법)');
             }
+          } else {
+            setReticleState(''); setShutterReady(false);
           }
           return;
         }
@@ -2751,21 +2917,27 @@
             if (d > maxR) continue;
             _tmpProj.copy(b.mesh.position); _tmpProj.y += 0.95; _tmpProj.project(camera);
             if (_tmpProj.z > 0 && _tmpProj.z < 1) {
-              const cd = Math.hypot(_tmpProj.x, _tmpProj.y);
+              const cd = hyp(_tmpProj.x, _tmpProj.y);
               if (cd < minCD) { minCD = cd; bestM = b; }
             }
           }
           weaponTarget = bestM;
-          weaponCrosshair.classList.remove('target-hostile', 'target-civilian');
           if (bestM) {
             let vKey = bestM.violationKey;
             if (!vKey && bestM.isParked && isOnSidewalkSurface(bestM.mesh.position.x, bestM.mesh.position.z)) vKey = 'PARKED_SIDEWALK';
-            weaponCrosshair.classList.add(vKey ? 'target-hostile' : 'target-civilian');
-            targetHpCard.classList.add('visible');
-            targetHpName.textContent = vKey ? `🚨 ${VIOLATIONS[vKey].name}` : '일반 오토바이 (타격 주의)';
-            targetHpFill.style.width = `${Math.max(0, (bestM.hp / bestM.maxHp) * 100)}%`;
+            const cls = vKey ? 'target-hostile' : 'target-civilian';
+            if (cls !== _wxCls) {
+              weaponCrosshair.classList.remove('target-hostile', 'target-civilian');
+              weaponCrosshair.classList.add(cls);
+              _wxCls = cls;
+            }
+            if (!_hpShown) { targetHpCard.classList.add('visible'); _hpShown = true; }
+            setText(targetHpName, vKey ? `🚨 ${VIOLATIONS[vKey].name}` : '일반 오토바이 (타격 주의)');
+            const pct = Math.round(Math.max(0, (bestM.hp / bestM.maxHp) * 100));
+            if (pct !== _hpPct) { _hpPct = pct; targetHpFill.style.width = `${pct}%`; }
           } else {
-            targetHpCard.classList.remove('visible');
+            if (_wxCls) { weaponCrosshair.classList.remove('target-hostile', 'target-civilian'); _wxCls = ''; }
+            if (_hpShown) { targetHpCard.classList.remove('visible'); _hpShown = false; }
           }
         }
       }
@@ -2773,12 +2945,17 @@
       // =========================================================================
       // 12. 실시간 일산 오픈월드 레이더 미니맵 렌더링 (2D Canvas)
       // =========================================================================
+      const MM_LANDMARKS = [
+        { x: 31, z: -310, c: '#f59e0b' },
+        { x: 29, z: 160, c: '#38bdf8' },
+        { x: 0, z: 775, c: '#a855f7' }
+      ];
       function renderMinimap() {
         if (!mmCtx) return;
         const W = 188, H = 188, CX = 94, CY = 94;
         const SCALE = 0.36; // 1m = 0.36px (반경 약 260m 표시)
+        const px = player.pos.x, pz = player.pos.z;
 
-        mmCtx.clearRect(0, 0, W, H);
         mmCtx.fillStyle = '#0f172a';
         mmCtx.fillRect(0, 0, W, H);
 
@@ -2788,57 +2965,54 @@
         mmCtx.rotate(player.yaw);
 
         // 일산호수공원 물 영역 표시
-        const lakeX = (-120 - player.pos.x) * SCALE;
-        const lakeZ = (110 - player.pos.z) * SCALE;
+        const lakeX = (-120 - px) * SCALE;
+        const lakeZ = (110 - pz) * SCALE;
         mmCtx.fillStyle = 'rgba(56, 189, 248, 0.35)';
         mmCtx.fillRect(lakeX - 90 * SCALE, lakeZ - 80 * SCALE, 180 * SCALE, 160 * SCALE);
 
         // 남북 중앙로 (x = 0)
-        const nsX = (0 - player.pos.x) * SCALE;
+        const nsX = (0 - px) * SCALE;
         mmCtx.fillStyle = '#475569';
         mmCtx.fillRect(nsX - 11 * SCALE, -1000 * SCALE, 22 * SCALE, 2000 * SCALE);
 
         // 동서 3대 교차 대로 (z = -250, +220, +650)
-        CROSS_AVENUES_Z.forEach(cz => {
-          const ewZ = (cz - player.pos.z) * SCALE;
+        for (let i = 0; i < CROSS_AVENUES_Z.length; i++) {
+          const ewZ = (CROSS_AVENUES_Z[i] - pz) * SCALE;
           mmCtx.fillRect(-500 * SCALE, ewZ - 11 * SCALE, 1000 * SCALE, 22 * SCALE);
-        });
+        }
 
         // 랜드마크 점 (그랜드백화점, 원마운트, 킨텍스)
-        const landmarks = [
-          { x: 31, z: -310, c: '#f59e0b' },
-          { x: 29, z: 160, c: '#38bdf8' },
-          { x: 0, z: 775, c: '#a855f7' }
-        ];
-        landmarks.forEach(lm => {
-          const lx = (lm.x - player.pos.x) * SCALE;
-          const lz = (lm.z - player.pos.z) * SCALE;
+        for (let i = 0; i < MM_LANDMARKS.length; i++) {
+          const lm = MM_LANDMARKS[i];
           mmCtx.fillStyle = lm.c;
-          mmCtx.fillRect(lx - 4, lz - 4, 8, 8);
-        });
+          mmCtx.fillRect((lm.x - px) * SCALE - 4, (lm.z - pz) * SCALE - 4, 8, 8);
+        }
 
         // 일반 차량 점
         mmCtx.fillStyle = '#94a3b8';
         for (let i = 0; i < vehicles.length; i++) {
-          const vx = (vehicles[i].mesh.position.x - player.pos.x) * SCALE;
-          const vz = (vehicles[i].mesh.position.z - player.pos.z) * SCALE;
-          if (Math.abs(vx) < 95 && Math.abs(vz) < 95) {
-            mmCtx.fillRect(vx - 2, vz - 2, 4, 4);
-          }
+          const vx = (vehicles[i].mesh.position.x - px) * SCALE;
+          const vz = (vehicles[i].mesh.position.z - pz) * SCALE;
+          if (Math.abs(vx) < 95 && Math.abs(vz) < 95) mmCtx.fillRect(vx - 2, vz - 2, 4, 4);
         }
 
-        // 배달 오토바이 점 (위반=빨강, 정상=초록)
-        for (let i = 0; i < motorcycles.length; i++) {
-          const b = motorcycles[i];
-          if (b.destroyed) continue;
-          const bx = (b.mesh.position.x - player.pos.x) * SCALE;
-          const bz = (b.mesh.position.z - player.pos.z) * SCALE;
-          if (Math.abs(bx) < 95 && Math.abs(bz) < 95) {
-            mmCtx.fillStyle = (b.violationKey && !b.captured) ? '#ef4444' : '#22c55e';
-            mmCtx.beginPath();
-            mmCtx.arc(bx, bz, 3.2, 0, Math.PI * 2);
-            mmCtx.fill();
+        // 배달 오토바이 점 (위반=빨강, 정상=초록) — 색상별로 묶어서 path 1회씩만 fill
+        for (let pass = 0; pass < 2; pass++) {
+          mmCtx.fillStyle = pass === 0 ? '#ef4444' : '#22c55e';
+          mmCtx.beginPath();
+          for (let i = 0; i < motorcycles.length; i++) {
+            const b = motorcycles[i];
+            if (b.destroyed) continue;
+            const isRed = !!(b.violationKey && !b.captured);
+            if (isRed !== (pass === 0)) continue;
+            const bx = (b.mesh.position.x - px) * SCALE;
+            const bz = (b.mesh.position.z - pz) * SCALE;
+            if (Math.abs(bx) < 95 && Math.abs(bz) < 95) {
+              mmCtx.moveTo(bx + 3.2, bz);
+              mmCtx.arc(bx, bz, 3.2, 0, Math.PI * 2);
+            }
           }
+          mmCtx.fill();
         }
         mmCtx.restore();
 
@@ -2857,7 +3031,7 @@
       // 13. 시작 / 종료 / 안전신문고 접수 아웃트로 핸들러
       // =========================================================================
       function resetSessionWorld() {
-        sessionScore = 0; sessionCount = 0; stamina = 100; staminaBarFill.style.width = '100%';
+        sessionScore = 0; sessionCount = 0; stamina = 100; _lastStam = 100; staminaBarFill.style.transform = 'scaleX(1)';
         capturedEvidences = []; lastZoneId = 'HUGOK'; mountedVehicle = null; nearbyMountCandidate = null;
         selectWeapon(0);
         updateSessionHUD(); updateMountUI();
@@ -2977,21 +3151,45 @@
       // =========================================================================
       let minimapFrameSkip = 0;
 
+      function applyPixelRatio() {
+        if (!renderer) return;
+        renderer.setPixelRatio(curPR);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      function perfSample(raw) {
+        if (raw > 0.25) return; // 탭 전환 등 비정상 프레임 무시
+        if (perfWarm > 0) { perfWarm -= raw; return; } // 셰이더 컴파일/초기 로딩 구간 제외
+        perfAcc += raw; perfN++;
+        if (perfN >= 60) {
+          const avg = perfAcc / perfN;
+          perfAcc = 0; perfN = 0;
+          if (avg > 0.026 && curPR > MIN_PR + 0.01) {
+            curPR = Math.max(MIN_PR, curPR - 0.2);
+            applyPixelRatio();
+            perfWarm = 1.0;
+          }
+        }
+      }
+
       function animate() {
         requestAnimationFrame(animate);
         if (!worldInitialized) initThreeWorld();
         if (!renderer || !scene || !camera || !clock) return;
 
-        let dt = Math.min(clock.getDelta(), 0.05);
+        const rawDt = clock.getDelta();
+        let dt = Math.min(rawDt, 0.05);
+        // 인트로/아웃트로 모달이 화면을 덮고 있을 때는 3D 렌더링 생략 (배터리·발열 절약)
+        if (!isPlaying) return;
         if (hitStopTimer > 0) {
           hitStopTimer -= dt;
           renderer.render(scene, camera);
           return;
         }
+        perfSample(rawDt);
 
         if (isPlaying) {
           const zone = getIlsanZone(player.pos.x, player.pos.z);
-          hudZoneEl.textContent = zone.short;
+          setText(hudZoneEl, zone.short);
           if (zone.id !== lastZoneId) { lastZoneId = zone.id; showZoneBanner(zone.short); }
 
           if (jaywalkCooldown > 0) jaywalkCooldown -= dt;
@@ -3014,7 +3212,7 @@
           if (keys['KeyD'] || keys['ArrowRight']) inRight += 1;
           if (keys['KeyA'] || keys['ArrowLeft']) inRight -= 1;
 
-          const mag = Math.hypot(inFwd, inRight);
+          const mag = hyp(inFwd, inRight);
           const activeSprint = isSprinting && mag > 0.05 && stamina > 0 && !activeConfrontation;
           if (activeSprint) {
             stamina = Math.max(0, stamina - 28 * dt);
@@ -3022,7 +3220,8 @@
           } else {
             stamina = Math.min(100, stamina + 24 * dt);
           }
-          staminaBarFill.style.width = `${stamina}%`;
+          const stamPct = Math.round(stamina);
+          if (stamPct !== _lastStam) { _lastStam = stamPct; staminaBarFill.style.transform = `scaleX(${stamPct / 100})`; }
 
           // 3) 플레이어 이동 (도보 오픈월드 자유 탐험 vs 탈것 주행)
           if (mountedVehicle) {
@@ -3061,8 +3260,9 @@
               for (let i = 0; i < _nearbyProps.length; i++) {
                 const prop = _nearbyProps[i];
                 if (prop.broken) continue;
-                if (Math.hypot(prop.x - nextX, prop.z - nextZ) < hitRadius + prop.radius) {
+                if (hyp(prop.x - nextX, prop.z - nextZ) < hitRadius + prop.radius) {
                   prop.broken = true;
+                prop.mesh.matrixAutoUpdate = true;
                   prop.vx = fwdX * (Math.abs(mv.speed) * 0.65) + (Math.random() - 0.5) * 4;
                   prop.vy = 5.5 + Math.random() * 4;
                   prop.vz = fwdZ * (Math.abs(mv.speed) * 0.65) + (Math.random() - 0.5) * 4;
@@ -3079,7 +3279,7 @@
               for (let i = 0; i < motorcycles.length; i++) {
                 const b = motorcycles[i];
                 if (b.destroyed || b === mv.entity) continue;
-                if (Math.hypot(b.mesh.position.x - nextX, b.mesh.position.z - nextZ) < hitRadius + 1.1) {
+                if (hyp(b.mesh.position.x - nextX, b.mesh.position.z - nextZ) < hitRadius + 1.1) {
                   destroyViolatingMotorcycle(b, '차량 돌진');
                   mv.speed *= 0.7;
                   break;
@@ -3092,7 +3292,7 @@
                 if (other === mv.entity) continue;
                 const dx = other.mesh.position.x - nextX;
                 const dz = other.mesh.position.z - nextZ;
-                const dist = Math.hypot(dx, dz);
+                const dist = hyp(dx, dz);
                 if (dist < hitRadius + 1.5 && dist > 0.01) {
                   other.mesh.position.x += (dx / dist) * 2.5;
                   other.mesh.position.z += (dz / dist) * 2.5;
@@ -3156,7 +3356,7 @@
             camera.position.y += (Math.random() - 0.5) * screenShake * 1.4;
           }
 
-          if (isPhoneRaised) viewfinderStamp.textContent = `2026.12.03 · ${zone.full}`;
+          if (isPhoneRaised && _stampZoneId !== zone.id) { _stampZoneId = zone.id; viewfinderStamp.textContent = `2026.12.03 · ${zone.full}`; }
 
           // 4) 원거리 투사체(폭죽/벽돌 런처) 갱신
           for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -3171,7 +3371,7 @@
             for (let m = 0; m < motorcycles.length; m++) {
               const b = motorcycles[m];
               if (b.destroyed) continue;
-              if (Math.hypot(b.mesh.position.x - pr.mesh.position.x, b.mesh.position.z - pr.mesh.position.z) < 2.6 && Math.abs(pr.mesh.position.y - 0.9) < 2.0) {
+              if (hyp(b.mesh.position.x - pr.mesh.position.x, b.mesh.position.z - pr.mesh.position.z) < 2.6 && Math.abs(pr.mesh.position.y - 0.9) < 2.0) {
                 destroyViolatingMotorcycle(b, '폭죽/벽돌 런처');
                 exploded = true;
                 break;
@@ -3185,29 +3385,30 @@
             }
           }
 
-          // 5) 근접 탑승 후보 탐색
+          // 5) 근접 탑승 후보 탐색 (매 프레임 객체 생성 없이 비교)
           if (!mountedVehicle) {
-            let bestCand = null, minD = 5.5;
+            let candType = null, candEnt = null, minD = 5.5;
             for (let i = 0; i < bicycles.length; i++) {
-              const d = Math.hypot(bicycles[i].mesh.position.x - player.pos.x, bicycles[i].mesh.position.z - player.pos.z);
-              if (d < minD) { minD = d; bestCand = { type: 'BIKE', entity: bicycles[i] }; }
+              const d = hyp(bicycles[i].mesh.position.x - player.pos.x, bicycles[i].mesh.position.z - player.pos.z);
+              if (d < minD) { minD = d; candType = 'BIKE'; candEnt = bicycles[i]; }
             }
             for (let i = 0; i < motorcycles.length; i++) {
               if (motorcycles[i].destroyed) continue;
-              const d = Math.hypot(motorcycles[i].mesh.position.x - player.pos.x, motorcycles[i].mesh.position.z - player.pos.z);
-              if (d < minD) { minD = d; bestCand = { type: 'MOTO', entity: motorcycles[i] }; }
+              const d = hyp(motorcycles[i].mesh.position.x - player.pos.x, motorcycles[i].mesh.position.z - player.pos.z);
+              if (d < minD) { minD = d; candType = 'MOTO'; candEnt = motorcycles[i]; }
             }
             for (let i = 0; i < vehicles.length; i++) {
-              const d = Math.hypot(vehicles[i].mesh.position.x - player.pos.x, vehicles[i].mesh.position.z - player.pos.z);
-              if (d < minD + 1.2) { minD = d; bestCand = { type: vehicles[i].type, entity: vehicles[i] }; }
+              const d = hyp(vehicles[i].mesh.position.x - player.pos.x, vehicles[i].mesh.position.z - player.pos.z);
+              if (d < minD + 1.2) { minD = d; candType = vehicles[i].type; candEnt = vehicles[i]; }
             }
-            if ((bestCand && !nearbyMountCandidate) || (!bestCand && nearbyMountCandidate) || (bestCand && nearbyMountCandidate && bestCand.entity !== nearbyMountCandidate.entity)) {
-              nearbyMountCandidate = bestCand;
+            const curEnt = nearbyMountCandidate ? nearbyMountCandidate.entity : null;
+            if (candEnt !== curEnt) {
+              nearbyMountCandidate = candEnt ? { type: candType, entity: candEnt } : null;
               updateMountUI();
             }
           }
 
-          // 6) 파괴 사물 & 파편 파티클 갱신
+                    // 6) 파괴 사물 & 파편 파티클 갱신
           for (let i = 0; i < destructibles.length; i++) {
             const p = destructibles[i];
             if (!p.broken || !p.mesh.visible) continue;
@@ -3232,7 +3433,7 @@
           for (let i = vehicles.length - 1; i >= 0; i--) {
             const v = vehicles[i];
             if (v.playerControlled) continue;
-            const dPlayer = Math.hypot(v.mesh.position.x - player.pos.x, v.mesh.position.z - player.pos.z);
+            const dPlayer = hyp(v.mesh.position.x - player.pos.x, v.mesh.position.z - player.pos.z);
             if (dPlayer > 210) { scene.remove(v.mesh); vehicles.splice(i, 1); spawnVehicle(); continue; }
 
             let targetSpd = v.baseSpeed;
@@ -3251,12 +3452,12 @@
               v.mesh.position.x += v.dir * v.currentSpeed * dt;
             }
           }
-          while (vehicles.length < 12) spawnVehicle();
+          for (let k = 0; k < 3 && vehicles.length < 12; k++) spawnVehicle(); // 프레임당 최대 3회 시도 (무한루프/스파이크 방지)
 
           // 8) 보행자 시민 AI
           for (let i = pedestrians.length - 1; i >= 0; i--) {
             const p = pedestrians[i];
-            const dP = Math.hypot(p.group.position.x - player.pos.x, p.group.position.z - player.pos.z);
+            const dP = hyp(p.group.position.x - player.pos.x, p.group.position.z - player.pos.z);
             if (dP > 170) { scene.remove(p.group); pedestrians.splice(i, 1); spawnPedestrian(); continue; }
             p.group.visible = dP < 125;
             if (!p.group.visible) continue;
@@ -3276,7 +3477,17 @@
           let movingCount = 0;
           for (let i = motorcycles.length - 1; i >= 0; i--) {
             const bike = motorcycles[i];
-            if (bike.destroyed || (mountedVehicle && mountedVehicle.entity === bike)) continue;
+            if (bike.destroyed) {
+              // 파괴된 오토바이는 3초 뒤 씬/배열에서 제거 (기존: 영구 누적)
+              bike.deadTimer = (bike.deadTimer || 0) + dt;
+              if (bike.deadTimer > 3 && !(mountedVehicle && mountedVehicle.entity === bike)) {
+                scene.remove(bike.mesh);
+                if (nearbyMountCandidate && nearbyMountCandidate.entity === bike) { nearbyMountCandidate = null; updateMountUI(); }
+                motorcycles.splice(i, 1);
+              }
+              continue;
+            }
+            if (mountedVehicle && mountedVehicle.entity === bike) continue;
             if (!bike.isParked) movingCount++;
 
             // 넉백 물리 감쇠
@@ -3290,7 +3501,7 @@
             if (bike.confronting) {
               const dx = player.pos.x - bike.mesh.position.x;
               const dz = player.pos.z - bike.mesh.position.z;
-              const dist = Math.hypot(dx, dz);
+              const dist = hyp(dx, dz);
               if (activeConfrontation) { activeConfrontation.distance = dist; confrontDistBadge.textContent = `거리 ${dist.toFixed(1)}m`; }
               if (dist > 2.2) { bike.mesh.position.x += (dx / dist) * 1.6 * dt; bike.mesh.position.z += (dz / dist) * 1.6 * dt; }
               bike.mesh.rotation.y = Math.atan2(-dx, -dz);
@@ -3322,7 +3533,7 @@
 
             if (bike.isParked) continue;
 
-            const dPlayer = Math.hypot(bike.mesh.position.x - player.pos.x, bike.mesh.position.z - player.pos.z);
+            const dPlayer = hyp(bike.mesh.position.x - player.pos.x, bike.mesh.position.z - player.pos.z);
             if (dPlayer > 205) { scene.remove(bike.mesh); motorcycles.splice(i, 1); spawnMotorcycle(); continue; }
 
             let tSpd = bike.baseSpeed;
@@ -3358,7 +3569,7 @@
 
       function boot() {
         refreshIntroStats();
-        initThreeWorld();
+        if (initThreeWorld() && renderer) renderer.render(scene, camera); // 인트로 배경용 1프레임
         if (!loopStarted) { loopStarted = true; animate(); }
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
