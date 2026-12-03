@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한반도 전구 작전 시뮬레이터 | KOREAN THEATER: 2026</title>
+  <title>KOREAN THEATER: 2026 — OPLAN EDITION</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -11,261 +11,200 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #030711;
-      font-family: 'Noto Sans KR', sans-serif;
-      color: #e2e8f0;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background-color: #030711;
+      font-family: 'Noto Sans KR', sans-serif; color: #e2e8f0;
     }
-    .font-mono-tech {
-      font-family: 'JetBrains Mono', monospace;
-    }
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    canvas { display: block; width: 100%; height: 100%; }
     .tac-panel {
-      background: rgba(8, 14, 26, 0.88);
+      background: rgba(7, 13, 25, 0.86);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(56, 189, 248, 0.28);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
     .scanline {
-      background: linear-gradient(
-        to bottom,
-        rgba(255,255,255,0),
-        rgba(255,255,255,0) 50%,
-        rgba(0,0,0,0.14) 50%,
-        rgba(0,0,0,0.14)
-      );
+      background: linear-gradient(to bottom, rgba(255,255,255,0) 50%, rgba(0,0,0,0.14) 50%);
       background-size: 100% 4px;
       pointer-events: none;
     }
-    ::-webkit-scrollbar {
-      width: 4px;
-      height: 4px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.4);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(56, 189, 248, 0.45);
-      border-radius: 4px;
-    }
-    .weapon-card {
-      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.45); border-radius: 4px; }
+    .weapon-card { transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
     .weapon-card:hover:not(:disabled) {
       transform: translateY(-2px);
-      border-color: rgba(56, 189, 248, 0.85);
-      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.3);
+      border-color: rgba(56, 189, 248, 0.9);
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.35);
     }
-    .weapon-card:active:not(:disabled) {
-      transform: scale(0.97);
-    }
-    .weapon-card:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
+    .weapon-card:active:not(:disabled) { transform: scale(0.97); }
+    .weapon-card:disabled { opacity: 0.42; cursor: not-allowed; }
     .city-label-marker {
-      position: absolute;
-      transform: translate(-50%, -105%);
-      pointer-events: auto;
-      cursor: pointer;
-      transition: transform 0.12s ease;
-      z-index: 15;
+      position: absolute; transform: translate(-50%, -105%);
+      pointer-events: auto; cursor: pointer; transition: transform 0.12s ease; z-index: 15;
     }
-    .city-label-marker:hover {
-      transform: translate(-50%, -112%) scale(1.06);
-      z-index: 25;
-    }
+    .city-label-marker:hover { transform: translate(-50%, -112%) scale(1.06); z-index: 25; }
     .base-label-marker {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 12;
+      position: absolute; transform: translate(-50%, -50%);
+      pointer-events: none; z-index: 12;
     }
     input[type=range].ai-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      background: rgba(15, 23, 42, 0.95);
-      height: 6px;
-      border-radius: 999px;
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      -webkit-appearance: none; appearance: none;
+      background: rgba(15, 23, 42, 0.95); height: 6px;
+      border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.45);
     }
     input[type=range].ai-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #38bdf8;
-      cursor: pointer;
+      -webkit-appearance: none; appearance: none;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #38bdf8; cursor: pointer;
       box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
     }
     @keyframes pulseUrgent {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); border-color: rgba(248, 113, 113, 0.95); }
-      50% { box-shadow: 0 0 24px 6px rgba(239, 68, 68, 0.45); border-color: rgba(254, 202, 202, 1); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); border-color: rgba(248, 113, 113, 0.95); }
+      50% { box-shadow: 0 0 26px 7px rgba(239, 68, 68, 0.5); border-color: rgba(254, 202, 202, 1); }
     }
-    .urgent-alert-box {
-      animation: pulseUrgent 0.85s infinite;
-    }
+    .urgent-alert-box { animation: pulseUrgent 0.8s infinite; }
     @keyframes pulseInterceptSuccess {
-      0%, 100% { box-shadow: 0 0 18px 4px rgba(34, 211, 238, 0.55); border-color: rgba(103, 232, 249, 0.95); }
-      50% { box-shadow: 0 0 32px 10px rgba(250, 204, 21, 0.45); border-color: rgba(253, 224, 71, 1); }
+      0%, 100% { box-shadow: 0 0 18px 4px rgba(34, 211, 238, 0.6); border-color: rgba(103, 232, 249, 0.95); }
+      50% { box-shadow: 0 0 34px 10px rgba(250, 204, 21, 0.5); border-color: rgba(253, 224, 71, 1); }
     }
-    .intercept-success-box {
-      animation: pulseInterceptSuccess 0.9s infinite;
-    }
+    .intercept-success-box { animation: pulseInterceptSuccess 0.85s infinite; }
   </style>
 </head>
 <body>
 
-  <!-- 3D Viewport -->
+  <!-- 3D Viewport & Floating Labels -->
   <div id="canvas-container"></div>
-  <!-- Floating 3D Labels Layer -->
   <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
-  <!-- Subtle Tactical Scanline -->
   <div class="fixed inset-0 scanline z-20 opacity-20"></div>
 
-  <!-- START SCREEN & SOLEMN ANTI-WAR DISCLAIMER -->
-  <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/88 backdrop-blur-md overflow-y-auto">
+  <!-- START BRIEFING SCREEN -->
+  <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
     <div class="max-w-5xl w-full tac-panel rounded-2xl p-5 sm:p-7 border border-sky-500/40 relative overflow-hidden my-auto">
-      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 via-amber-400 to-rose-600"></div>
+      <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-sky-500 via-amber-400 to-rose-600"></div>
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700/80 pb-4 mb-4">
         <div>
           <div class="flex items-center gap-2 text-xs font-mono-tech tracking-widest text-amber-400 uppercase">
             <span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            KOREAN PENINSULA THEATER SIMULATION // REALISTIC CORPS & FRONTLINE DOCTRINE
+            KOREAN PENINSULA THEATER SIMULATION // OPLAN PHASE I–III DOCTRINE
           </div>
           <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-white mt-1">
-            한반도 전구 작전 시뮬레이터 <span class="text-sky-400 font-mono-tech text-xl sm:text-2xl">2026</span>
+            KOREAN THEATER: <span class="text-sky-400 font-mono-tech">2026</span> <span class="text-amber-400 text-lg sm:text-xl font-bold">— OPLAN EDITION</span>
           </h1>
         </div>
         <div class="text-left sm:text-right text-xs text-slate-400 font-mono-tech">
           <div>조건: 외부 개입 완전 배제 (1:1 단독 전면전)</div>
-          <div>고증: 실전 군단·비행단·함대 기지 출격 및 축선 돌파</div>
+          <div>고증: 3대 축선 돌파 · 대포병레이더 · 다층방공</div>
         </div>
       </div>
 
-      <!-- MANDATORY SOLEMN ANTI-WAR DISCLAIMER -->
-      <div class="mb-4 p-3.5 sm:p-4 rounded-xl bg-amber-950/55 border-2 border-amber-400/75 flex items-start gap-3 shadow-lg">
+      <!-- MANDATORY PEACE & ANTI-WAR DECLARATION -->
+      <div class="mb-4 p-3.5 sm:p-4 rounded-xl bg-amber-950/60 border-2 border-amber-400/80 flex items-start gap-3 shadow-lg">
         <span class="text-2xl shrink-0 mt-0.5">🕊️</span>
         <div class="text-xs sm:text-sm text-amber-100 leading-relaxed">
           <div class="font-black text-amber-300 text-sm sm:text-base mb-0.5">
-            [평화 및 반전(反戰) 선언] 전쟁은 절대적으로 일어나서는 안 됩니다.
+            [평화 및 반전(反戰) 선언]
           </div>
-          본 시뮬레이션은 실제 전쟁을 미화하거나 조장하기 위한 것이 아니며, 한반도에서 무력 충돌이 발생할 경우 양측에 초래될 <strong class="text-white">현대전의 참혹한 파괴와 인명 피해, 그리고 확고한 안보 억제력과 평화 유지의 중요성</strong>을 일깨우기 위해 제작된 가상 전술 시뮬레이터입니다.
+          <strong class="text-white">전쟁은 절대적으로 일어나서는 안 됩니다. 본 시뮬레이션은 현대전의 참혹함과 전쟁 억제력·평화의 중요성을 알리기 위한 가상 전술 시뮬레이터입니다.</strong>
         </div>
       </div>
 
-      <!-- REALISTIC DOCTRINE SUMMARY -->
-      <div class="text-xs text-slate-300 leading-relaxed mb-5 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80">
-          <div class="text-sky-400 font-bold mb-1">1. 실제 군단·비행단·함대 발진</div>
-          모든 전투기는 청주·대구·북창·순천 비행단에서 이륙하고, 함정은 평택·동해·남포·원산 군항에서 출항하며, 기갑부대는 실제 전방 군단 기지에서 진격합니다.
+      <!-- REALISTIC MILITARY DOCTRINE SUMMARY -->
+      <div class="text-xs text-slate-300 leading-relaxed mb-5 bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+          <div class="text-sky-400 font-bold mb-1">1. 실제 군단·비행단·함대 기지 출격</div>
+          청주(17전비)·대구(11전비)에서 F-35A/KF-21이 편대 이륙하고, 평택(2함대)·동해(1함대)에서 이지스함이 출항하며, 파주·포천·인제 군단에서 기갑·포병이 진격합니다.
         </div>
-        <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80">
-          <div class="text-amber-400 font-bold mb-1">2. 서부·중부·동부 전선 축선 돌파</div>
-          전차가 곧바로 평양이나 서울로 순간이동하지 않습니다. 휴전선 3대 축선에서 포병 화력지원과 기갑 교전을 승리하며 전선을 북진·남진시켜야 종심 도시를 공략할 수 있습니다.
+        <div class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+          <div class="text-amber-400 font-bold mb-1">2. 3대 축선 돌파 & 자동 우회 재지정</div>
+          전차와 자주포는 후방 종심 도시(평양·서울·대전 등)로 순간이동하지 않습니다. 서부·중부·동부 축선의 최전방 거점을 먼저 돌파해야 하며, 미돌파 도시 지목 시 해당 축선 최전방 거점으로 자동 전환 기동합니다.
         </div>
-        <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80">
-          <div class="text-cyan-400 font-bold mb-1">3. 양측 합동작전 AI & 다층 방공</div>
-          적군은 요격기 스크램블·포병 제압·축선 돌파를 자율 수행하며, 아군 역시 지휘관 설정 위임율(0~100%)에 따라 사드·L-SAM·번개-6호 고고도 요격 및 합동작전을 수행합니다.
+        <div class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+          <div class="text-cyan-400 font-bold mb-1">3. 대포병레이더 & 다층 방공(KAMD)</div>
+          포병 사격 시 TPQ-74K/아서-K 대포병레이더가 원점을 포착해 자동 대화력전을 수행하며, 사드·L-SAM·천궁-II 및 번개-6호가 적 탄도탄·전술핵을 고고도 요격합니다.
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <!-- ROK CARD -->
-        <div class="rounded-xl bg-gradient-to-b from-sky-950/75 to-slate-900/95 border border-sky-500/40 hover:border-sky-400 p-5 flex flex-col justify-between transition-all">
+        <div class="rounded-xl bg-gradient-to-b from-sky-950/80 to-slate-900/95 border border-sky-500/45 hover:border-sky-400 p-5 flex flex-col justify-between transition-all">
           <div>
             <div class="flex items-center justify-between mb-2">
               <span class="px-2.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-xs font-bold border border-sky-400/30">ROK ARMED FORCES</span>
-              <span class="text-xs font-mono-tech text-sky-400">제1·3·5군단 · 공작사 · 해작사</span>
+              <span class="text-xs font-mono-tech text-sky-400">지작사 · 공작사 · 해작사 · 미사일사</span>
             </div>
             <h2 class="text-xl sm:text-2xl font-black text-white mb-2 flex items-center gap-2">
               <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 text-sm font-black">韓</span>
               대한민국 국군
             </h2>
             <p class="text-xs text-slate-300 mb-3 leading-relaxed">
-              파주·포천·인제 전방 군단의 K2 흑표·K9A1/천무로 서부·중부·동부 축선을 돌파하고, 청주·대구 비행단 F-35A/KF-21 및 평택·동해·진해 해군 전력, 성주 사드·L-SAM 다층방공망을 지휘합니다.
+              파주(1군단)·포천(5군단)·인제(3군단)의 K2 흑표·K9A1/천무로 서부·중부·동부 축선을 돌파하고, 청주·대구 비행단 F-35A/KF-21, 평택·동해 함대, 성주 사드·현무-4/5로 3축 체계를 운용합니다.
             </p>
-            <div class="grid grid-cols-2 gap-2 text-xs mb-4 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+            <div class="grid grid-cols-2 gap-2 text-xs mb-4 bg-slate-950/75 p-3 rounded-lg border border-slate-800">
               <div><span class="text-slate-400">현역 병력:</span> <strong class="text-white font-mono-tech">500,000명</strong></div>
-              <div><span class="text-slate-400">예비군 동원:</span> <strong class="text-sky-300 font-mono-tech">3,100,000명</strong></div>
+              <div><span class="text-slate-400">예비군(충무계획):</span> <strong class="text-sky-300 font-mono-tech">3,100,000명</strong></div>
               <div class="col-span-2 text-slate-300 pt-1 border-t border-slate-800/80">
-                <span class="text-sky-400 font-bold">실제 편제:</span> K2(260대), K9/천무(1,300문), 이지스(6척), SLBM(18발), F-35A/KF-21(59대), 현무-4/5(45발), 사드/L-SAM(120발)
+                <span class="text-sky-400 font-bold">실전 편제:</span> K2 흑표(260대), K9A1/천무(1,300문), 세종대왕급(6척), 도산안창호급 SLBM(18발), F-35A/KF-21(59대), 현무-4/5(45발), THAAD/L-SAM/천궁-II(120발)
               </div>
             </div>
           </div>
           <button onclick="startGame('ROK')" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-sky-950/60 border border-sky-400/40 transition-all cursor-pointer">
-            대한민국 국군 사령관으로 시뮬레이션 시작 ▶
+            대한민국 국군 사령관으로 작전 개시 ▶
           </button>
         </div>
 
-        <!-- KPA CARD -->
-        <div class="rounded-xl bg-gradient-to-b from-rose-950/75 to-slate-900/95 border border-rose-500/40 hover:border-rose-400 p-5 flex flex-col justify-between transition-all">
+        <!-- DPRK CARD -->
+        <div class="rounded-xl bg-gradient-to-b from-rose-950/80 to-slate-900/95 border border-rose-500/45 hover:border-rose-400 p-5 flex flex-col justify-between transition-all">
           <div>
             <div class="flex items-center justify-between mb-2">
               <span class="px-2.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-xs font-bold border border-rose-400/30">KOREAN PEOPLE'S ARMY</span>
-              <span class="text-xs font-mono-tech text-rose-400">제1·2·5군단 · 전략군 · 동·서해함대</span>
+              <span class="text-xs font-mono-tech text-rose-400">전방 1·2·5군단 · 전략군 · 동·서해함대</span>
             </div>
             <h2 class="text-xl sm:text-2xl font-black text-white mb-2 flex items-center gap-2">
               <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-300 text-sm font-black">朝</span>
-              북괴군
+              조선인민군 (북한군)
             </h2>
             <p class="text-xs text-slate-300 mb-3 leading-relaxed">
-              개풍·평강·고성 전방 군단의 170mm 주체포·600mm 방사포와 천마-2호 기갑군단으로 남진 돌파를 감행하고, 북창·순천 비행단 MiG-29/무인기, 남포·원산 함대, 삭간몰·신오리 미사일기지의 전술핵을 지휘합니다.
+              개풍(2군단)·평강(5군단)·고성(1군단)의 170mm 주체포·600mm 방사포와 천마-2호 기갑사단으로 남진 돌파를 감행하고, 북창·순천 비행장, 남포·원산 함대, 삭간몰 전략미사일기지를 지휘합니다.
             </p>
-            <div class="grid grid-cols-2 gap-2 text-xs mb-4 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+            <div class="grid grid-cols-2 gap-2 text-xs mb-4 bg-slate-950/75 p-3 rounded-lg border border-slate-800">
               <div><span class="text-slate-400">현역 병력:</span> <strong class="text-white font-mono-tech">1,280,000명</strong></div>
               <div><span class="text-slate-400">예비군/노농적위:</span> <strong class="text-rose-300 font-mono-tech">7,620,000명</strong></div>
               <div class="col-span-2 text-slate-300 pt-1 border-t border-slate-800/80">
-                <span class="text-rose-400 font-bold">실제 편제:</span> 천마-2(450대), 장사정포(2,400문), 함대(85척), 잠수함(70척), MiG-29/무인기(180대), 화성-17/전술핵(35발), 번개-6(95발)
+                <span class="text-rose-400 font-bold">실전 편제:</span> 천마-2호(450대), 170mm/600mm 방사포(2,400문), 압록급/고속정(85척), 신포급 잠수함(70척), MiG-29/무인기(180대), 화성-17/KN-23 전술핵(35발), 번개-6/5호(95발)
               </div>
             </div>
           </div>
           <button onclick="startGame('KPA')" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white font-bold text-sm sm:text-base shadow-lg shadow-rose-950/60 border border-rose-400/40 transition-all cursor-pointer">
-            조선인민군 최고사령관으로 시뮬레이션 시작 ▶
+            조선인민군 최고사령관으로 작전 개시 ▶
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MAIN ULTRA-SLIM HUD (Maximized Map Visibility) -->
+  <!-- MAIN ULTRA-SLIM HUD -->
   <div id="hud-root" class="hidden fixed inset-0 z-30 pointer-events-none flex flex-col justify-between p-1.5 sm:p-2.5">
 
     <!-- TOP STRATEGIC COMMAND BAR -->
     <div class="pointer-events-auto tac-panel rounded-xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
-      <!-- Faction & War Balance -->
+      <!-- Faction, OPLAN Phase & War Balance -->
       <div class="flex items-center gap-2">
         <div id="hud-faction-badge" class="px-2 py-0.5 rounded-lg font-black text-xs bg-sky-500/20 border border-sky-400/40 text-sky-300">
           대한민국 국군
         </div>
-        <button onclick="toggleAntiWarModal()" class="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-[10px] font-bold cursor-pointer" title="작전 교리 및 반전 선언문 보기">
+        <span id="hud-oplan-phase" class="hidden md:inline-block px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/35 text-amber-300 font-mono-tech text-[10px] font-bold">
+          PHASE I: 대화력전·방공제압
+        </span>
+        <button onclick="toggleAntiWarModal()" class="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold cursor-pointer">
           🕊️ 작전안내
         </button>
-        <div class="hidden xl:flex flex-col w-36">
+        <div class="hidden xl:flex flex-col w-32">
           <div class="flex justify-between text-[10px] font-mono-tech mb-0.5">
             <span class="text-sky-400 font-bold" id="rok-power-pct">국군 50%</span>
             <span class="text-rose-400 font-bold" id="kpa-power-pct">북한군 50%</span>
@@ -290,7 +229,7 @@
         </select>
       </div>
 
-      <!-- Resources, Air Defense Pool & Manpower -->
+      <!-- Resources, Air Defense Pool & Reserve Mobilization -->
       <div class="flex items-center gap-1.5 text-xs">
         <div class="bg-slate-900/85 px-2 py-1 rounded-lg border border-amber-500/30 flex items-center gap-1">
           <span class="text-amber-400 font-bold text-[11px]">CP</span>
@@ -298,8 +237,8 @@
           <span class="text-[10px] text-emerald-400 font-mono-tech hidden sm:inline" id="hud-cp-rate">+42/s</span>
         </div>
 
-        <div class="bg-slate-900/85 px-2 py-1 rounded-lg border border-cyan-500/35 flex items-center gap-1" title="보유 사드/L-SAM/번개-6호 요격미사일 재고">
-          <span class="text-cyan-400 font-bold text-[11px]" id="hud-ad-label">사드/방공</span>
+        <div class="bg-slate-900/85 px-2 py-1 rounded-lg border border-cyan-500/35 flex items-center gap-1" title="보유 고고도/중고도 요격미사일 재고">
+          <span class="text-cyan-400 font-bold text-[11px]" id="hud-ad-label">사드/L-SAM</span>
           <span id="hud-ad-stock" class="font-mono-tech font-bold text-xs text-cyan-200">120발</span>
         </div>
 
@@ -308,15 +247,15 @@
           <span id="hud-active-mp" class="font-mono-tech font-bold text-white">50.0만</span>
           <span class="text-slate-600">/</span>
           <span id="hud-reserve-mp" class="font-mono-tech font-bold text-cyan-300">310.0만</span>
-          <button onclick="mobilizeReserves()" id="btn-mobilize" class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40 font-bold text-[10px] transition cursor-pointer" title="예비군 동원령 발령 (CP 220 소모)">
-            동원령
+          <button onclick="mobilizeReserves()" id="btn-mobilize" class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40 font-bold text-[10px] transition cursor-pointer" title="예비군 동원령 / 충무계획 발령 (CP 220 소모)">
+            예비군 동원령
           </button>
         </div>
       </div>
 
-      <!-- Camera Presets, Frontline & City Overview, Speed -->
+      <!-- Drawers, Camera Presets & Speed -->
       <div class="flex items-center gap-1">
-        <button onclick="toggleCityOverview()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-amber-300 border border-amber-500/40 cursor-pointer" title="전선 축선 진행도 및 도시 파괴율 현황판">📊 전선·파괴율</button>
+        <button onclick="toggleCityOverview()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-amber-300 border border-amber-500/40 cursor-pointer" title="도시 파괴율 및 3대 축선 전선 현황">📊 도시파괴율</button>
         <button onclick="focusCamera('PENINSULA')" class="hidden xl:inline-block px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-600/60 cursor-pointer">한반도</button>
         <button onclick="focusCamera('DMZ')" class="hidden xl:inline-block px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-300 border border-slate-600/60 cursor-pointer">전선교전</button>
 
@@ -333,15 +272,15 @@
         <span class="text-2xl animate-bounce">☢️</span>
         <div>
           <div class="text-xs sm:text-sm font-black text-rose-200 tracking-tight" id="nuclear-alert-title">
-            🚨 경보: 적 전술핵/탄도탄 발사 탐지! (표적: 서울특별시)
+            🚨 경보: 적 전술핵/전략탄도탄 발사 탐지!
           </div>
           <div class="text-[11px] text-rose-300 font-mono-tech" id="nuclear-alert-sub">
-            충돌 임박! 지금 즉시 성주·수도권 사드(THAAD)/L-SAM 요격미사일을 발사하십시오! (단축키: Space)
+            충돌 임박! 지금 즉시 긴급 요격미사일을 발사하십시오! (단축키: SPACE)
           </div>
         </div>
       </div>
       <button onclick="fireEmergencyInterceptor()" id="btn-emergency-intercept" class="shrink-0 w-full sm:w-auto px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-cyan-500/40 border border-cyan-200 transition cursor-pointer">
-        🛡️ 사드/L-SAM 긴급 요격
+        🛡️ 사드(THAAD)/L-SAM 긴급 요격 (SPACE)
       </button>
     </div>
 
@@ -351,10 +290,10 @@
         <span class="text-2xl">💥</span>
         <div>
           <div class="text-xs sm:text-base font-black text-cyan-200 tracking-tight" id="intercept-success-title">
-            🛡️ 고고도 요격 성공! 적 핵탄두 공중 폭파 완료
+            🛡️ 고고도 핵탄두 공중 요격 폭파 성공!
           </div>
           <div class="text-[11px] text-amber-300 font-mono-tech" id="intercept-success-sub">
-            사드(THAAD)·L-SAM 직격 요격으로 고공에서 열핵 기폭 장치 완전 파괴 · 지상 피해 0%
+            직격 요격으로 고공에서 열핵 기폭 장치 완전 파괴 · 지상 피해 0%
           </div>
         </div>
       </div>
@@ -366,7 +305,7 @@
     <!-- MIDDLE AREA: UNOBSTRUCTED 3D MAP VIEWPORT + COMPACT CORNER CARDS -->
     <div class="flex-1 flex justify-between items-start my-1.5 overflow-hidden pointer-events-none gap-2 relative">
 
-      <!-- LEFT TOP: COMPACT SELECTED TARGET & FRONTLINE ACCESS CARD -->
+      <!-- LEFT TOP: COMPACT SELECTED TARGET & FRONTLINE AXIS CARD -->
       <div id="target-panel" class="pointer-events-auto tac-panel rounded-xl p-2.5 w-60 sm:w-68 transition-all duration-150">
         <div class="flex items-center justify-between gap-1">
           <div class="flex items-center gap-1.5 min-w-0">
@@ -388,12 +327,12 @@
           </div>
 
           <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-300 pt-0.5">
-            <span>방공포대: <strong id="target-ad-text" class="text-cyan-400">8/8발</strong></span>
-            <span>축선: <strong id="target-axis-tag" class="text-amber-300">서부축선</strong></span>
+            <span>다층방공: <strong id="target-ad-text" class="text-cyan-400">8/8발</strong></span>
+            <span>작전축선: <strong id="target-axis-tag" class="text-amber-300">서부축선</strong></span>
           </div>
 
           <div id="target-ground-status" class="text-[10px] px-2 py-1 rounded bg-slate-900/95 border border-slate-700/90 text-emerald-300 font-bold">
-            ✅ 지상군 기갑·포병 직접 진격 가능 구역
+            ✅ 전선 도달: 기갑·포병·공군·미사일 타격 가능
           </div>
         </div>
 
@@ -404,11 +343,11 @@
         </div>
       </div>
 
-      <!-- RIGHT TOP: TOGGLEABLE FRONTLINE AXIS & CITY DESTRUCTION MATRIX + COMPACT COMBAT TICKER -->
+      <!-- RIGHT TOP: TOGGLEABLE CITY DESTRUCTION & AXIS DRAWER + COMBAT LOG -->
       <div class="flex flex-col items-end gap-1.5 pointer-events-none">
         <div id="city-overview-drawer" class="hidden pointer-events-auto tac-panel rounded-xl p-2.5 w-72 sm:w-80 max-h-72 overflow-y-auto">
           <div class="flex items-center justify-between border-b border-slate-700/80 pb-1 mb-1.5">
-            <span class="text-xs font-black text-amber-300">3대 전선 축선 진행도 & 도시 파괴율</span>
+            <span class="text-xs font-black text-amber-300">3대 전선 축선 & 도시 파괴율 현황</span>
             <button onclick="toggleCityOverview()" class="text-xs text-slate-400 hover:text-white px-1 cursor-pointer">✕</button>
           </div>
           <div id="axis-progress-box" class="space-y-1.5 mb-2.5 pb-2 border-b border-slate-800 text-[10px]"></div>
@@ -419,7 +358,7 @@
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono-tech mb-1">
             <span class="flex items-center gap-1 text-slate-200 font-bold">
               <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
-              전구 작전 상황 (기지 출격·축선 전황)
+              합동참모본부 전구 상황보고
             </span>
             <span id="sim-clock">D+0 00:00</span>
           </div>
@@ -436,7 +375,7 @@
           <button onclick="selectCategory('GROUND')" id="cat-GROUND" class="cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">육군 군단·기갑/포병</button>
           <button onclick="selectCategory('NAVY')" id="cat-NAVY" class="cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">해군 함대·잠수함</button>
           <button onclick="selectCategory('AIR')" id="cat-AIR" class="cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">공군 비행단 출격</button>
-          <button onclick="selectCategory('MISSILE')" id="cat-MISSILE" class="cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">전략미사일·방공</button>
+          <button onclick="selectCategory('MISSILE')" id="cat-MISSILE" class="cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">전략미사일·다층방공</button>
           <button onclick="mobilizeReserves()" class="lg:hidden px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40 cursor-pointer">동원령</button>
         </div>
         <div class="flex items-center gap-2 text-[11px]">
@@ -450,24 +389,25 @@
     </div>
   </div>
 
-  <!-- ANTI-WAR & REALISM INFO MODAL (IN-GAME) -->
-  <div id="antiwar-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+  <!-- PEACE & DOCTRINE GUIDE MODAL (IN-GAME) -->
+  <div id="antiwar-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/88 backdrop-blur-md">
     <div class="max-w-lg w-full tac-panel rounded-2xl p-5 sm:p-6 border border-amber-400/60">
       <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-3">
         <h3 class="text-base sm:text-lg font-black text-amber-300 flex items-center gap-2">
-          <span>🕊️</span> 평화 선언 및 현실 전술 교리 안내
+          <span>🕊️</span> 작전안내 (Peace &amp; Doctrine Guide)
         </h3>
         <button onclick="toggleAntiWarModal()" class="text-slate-400 hover:text-white text-sm px-2 py-1 cursor-pointer">✕</button>
       </div>
       <div class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
-        <div class="p-3 rounded-xl bg-amber-950/60 border border-amber-400/60 text-amber-100">
-          <strong class="text-amber-300 block mb-1">전쟁은 절대적으로 일어나서는 안 됩니다.</strong>
-          한반도에서의 무력 충돌은 남북 모두에게 돌이킬 수 없는 인명 피해와 국가 기반 붕괴를 초래합니다. 본 시뮬레이션은 현대전의 참혹함과 억제력·평화의 소중함을 되새기기 위한 가상 전술 시뮬레이터입니다.
+        <div class="p-3.5 rounded-xl bg-amber-950/65 border border-amber-400/70 text-amber-100">
+          <strong class="text-amber-300 block mb-1">평화 및 반전(反戰) 선언</strong>
+          전쟁은 절대적으로 일어나서는 안 됩니다. 본 시뮬레이션은 현대전의 참혹함과 전쟁 억제력·평화의 중요성을 알리기 위한 가상 전술 시뮬레이터입니다.
         </div>
         <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1.5 text-xs text-slate-300">
-          <div><strong class="text-sky-400">• 실제 기지 발진:</strong> 모든 전투기는 청주·대구·북창·순천 공군기지에서 이륙하며, 함정은 평택·동해·남포·원산 군항에서 출항합니다.</div>
-          <div><strong class="text-amber-400">• 단계적 축선 돌파:</strong> 전차와 자주포는 후방 대도시로 바로 날아가지 않으며, <strong>서부(개성→사리원→평양)·중부(철원→평강→원산)·동부(고성→함흥)</strong> 전선에서 교전하여 전선을 밀어 올려야 종심 도시를 공격할 수 있습니다.</div>
-          <div><strong class="text-cyan-400">• 고고도 핵 요격:</strong> 적 전략탄도탄·전술핵 발사 시 상단 경보 버튼 또는 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">Space</kbd> 키로 성주·수도권 사드/L-SAM 또는 평양 번개-6호를 발사해 공중 폭파할 수 있습니다.</div>
+          <div><strong class="text-sky-400">• 실제 기지 발진:</strong> 모든 전투기·함정·기갑·미사일은 실제 소속 군단·전투비행단·함대·전략미사일 기지에서 출동합니다.</div>
+          <div><strong class="text-amber-400">• 3대 전선 축선 돌파:</strong> 전차와 자주포는 후방 대도시로 순간이동할 수 없습니다. 서부·중부·동부 축선의 최전방 거점을 먼저 돌파해야 하며, 미돌파 도시를 지목한 상태에서 지상군을 출동시키면 해당 축선 최전방 거점으로 자동 전환 기동합니다.</div>
+          <div><strong class="text-rose-400">• 대포병레이더(TPQ-74K/아서-K):</strong> 포병 사격 시 적 대포병레이더가 발사 원점을 역추적해 자동 대화력전 포격을 가합니다.</div>
+          <div><strong class="text-cyan-400">• 고고도 핵 요격:</strong> 적 전략탄도탄·전술핵 발사 시 상단 경보 버튼 또는 <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-600">SPACE</kbd> 키로 고고도 요격 폭파를 수행할 수 있습니다.</div>
         </div>
       </div>
       <button onclick="toggleAntiWarModal()" class="mt-4 w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs sm:text-sm cursor-pointer">
@@ -486,8 +426,8 @@
       <p id="go-summary" class="text-sm text-slate-300 mb-4 leading-relaxed">
         외부 개입 없는 한반도 단독 전면전 시뮬레이션 결과 보고서입니다.
       </p>
-      <div class="p-3 rounded-xl bg-amber-950/50 border border-amber-400/50 text-xs text-amber-200 mb-5">
-        🕊️ <strong>전쟁은 절대적으로 일어나서는 안 됩니다.</strong> 가상 시뮬레이션이 보여주는 참혹한 파괴는 한반도의 항구적 평화와 확고한 안보 억제력이 왜 필수적인지 일깨워 줍니다.
+      <div class="p-3.5 rounded-xl bg-amber-950/60 border border-amber-400/60 text-xs text-amber-100 mb-5">
+        🕊️ <strong>전쟁은 절대적으로 일어나서는 안 됩니다. 본 시뮬레이션은 현대전의 참혹함과 전쟁 억제력·평화의 중요성을 알리기 위한 가상 전술 시뮬레이터입니다.</strong>
       </div>
       <div class="grid grid-cols-2 gap-3 text-left bg-slate-900/90 p-4 rounded-xl border border-slate-800 mb-6 text-xs">
         <div><span class="text-slate-400">작전 출격/발사 횟수:</span> <strong id="stat-strikes" class="text-white font-mono-tech block text-base mt-0.5">0회</strong></div>
@@ -503,14 +443,14 @@
 
   <!-- TOAST MESSAGE BOX -->
   <div id="toast-box" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-200 opacity-0 -translate-y-2">
-    <div id="toast-content" class="px-4 py-1.5 rounded-lg bg-slate-900/95 border border-amber-400/60 text-amber-200 text-xs sm:text-sm font-bold shadow-xl">
+    <div id="toast-content" class="px-4 py-1.5 rounded-lg bg-slate-900/95 border border-amber-400/70 text-amber-200 text-xs sm:text-sm font-bold shadow-xl">
       알림 메시지
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // 1. PROCEDURAL MILITARY SOUND & KLAXON WARNING ENGINE (WEB AUDIO API)
+    // 1. PROCEDURAL WEB AUDIO ENGINE (SOUND EFFECTS & KLAXON)
     // =========================================================================
     class TacticalAudio {
       constructor() {
@@ -523,9 +463,7 @@
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (AudioCtx) this.ctx = new AudioCtx();
           }
-          if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
-          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
         } catch (e) {}
       }
       toggleMute() {
@@ -540,16 +478,16 @@
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
             osc.type = 'sawtooth';
-            const t0 = now + i * 0.24;
-            osc.frequency.setValueAtTime(680, t0);
-            osc.frequency.linearRampToValueAtTime(980, t0 + 0.11);
-            osc.frequency.linearRampToValueAtTime(680, t0 + 0.22);
+            const t0 = now + i * 0.23;
+            osc.frequency.setValueAtTime(700, t0);
+            osc.frequency.linearRampToValueAtTime(1020, t0 + 0.11);
+            osc.frequency.linearRampToValueAtTime(700, t0 + 0.21);
             gain.gain.setValueAtTime(0.14, t0);
-            gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.23);
+            gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
             osc.connect(gain);
             gain.connect(this.ctx.destination);
             osc.start(t0);
-            osc.stop(t0 + 0.24);
+            osc.stop(t0 + 0.23);
           }
         } catch (e) {}
       }
@@ -561,20 +499,20 @@
           const gain = this.ctx.createGain();
           if (type === 'AIR') {
             osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(210, now);
-            osc.frequency.exponentialRampToValueAtTime(680, now + 0.42);
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(690, now + 0.42);
             gain.gain.setValueAtTime(0.08, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
           } else if (type === 'GROUND' || type === 'NAVY') {
             osc.type = 'triangle';
-            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.setValueAtTime(145, now);
             osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
             gain.gain.setValueAtTime(0.11, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
           } else {
             osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(105, now);
-            osc.frequency.exponentialRampToValueAtTime(340, now + 0.48);
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(350, now + 0.48);
             gain.gain.setValueAtTime(0.1, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
           }
@@ -591,8 +529,8 @@
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(155, now);
-          osc.frequency.exponentialRampToValueAtTime(32, now + 0.16);
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(34, now + 0.16);
           gain.gain.setValueAtTime(0.075, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
           osc.connect(gain);
@@ -637,17 +575,15 @@
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'square';
-          osc.frequency.setValueAtTime(isHighThreat ? 1280 : 960, now);
+          osc.frequency.setValueAtTime(isHighThreat ? 1320 : 960, now);
           osc.frequency.exponentialRampToValueAtTime(180, now + (isHighThreat ? 0.35 : 0.18));
-          gain.gain.setValueAtTime(isHighThreat ? 0.12 : 0.08, now);
+          gain.gain.setValueAtTime(isHighThreat ? 0.13 : 0.08, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + (isHighThreat ? 0.38 : 0.2));
           osc.connect(gain);
           gain.connect(this.ctx.destination);
           osc.start(now);
           osc.stop(now + 0.4);
-          if (isHighThreat) {
-            this.playExplosion(2.2);
-          }
+          if (isHighThreat) this.playExplosion(2.2);
         } catch (e) {}
       }
       playRadarPing() {
@@ -670,88 +606,83 @@
     const audio = new TacticalAudio();
 
     // =========================================================================
-    // 2. REAL MILITARY BASES, 3-AXIS FRONTLINE CORRIDORS & CITIES
+    // 2. AUTHENTIC MILITARY BASES, 3-AXIS FRONTLINES & CITIES
     // =========================================================================
-    // Real-World Military Bases from which units physically sortie/deploy!
     const MILITARY_BASES = [
-      // --- ROK REAL BASES ---
-      { id: 'rok_1corps', name: '제1군단 (파주·고양)', shortName: '1군단 기지', faction: 'ROK', type: 'CORPS', axis: 'WEST', x: -9.6, z: 2.0 },
-      { id: 'rok_5corps', name: '제5군단 (포천·철원)', shortName: '5군단 기지', faction: 'ROK', type: 'CORPS', axis: 'CENTRAL', x: -5.4, z: 1.2 },
-      { id: 'rok_3corps', name: '제3군단 (인제·동부)', shortName: '3군단 기지', faction: 'ROK', type: 'CORPS', axis: 'EAST', x: -0.6, z: 0.4 },
-      { id: 'rok_17fw', name: '제17전투비행단 (청주 F-35A)', shortName: '청주비행단', faction: 'ROK', type: 'AIRBASE', axis: 'WEST', x: -5.2, z: 12.8 },
-      { id: 'rok_11fw', name: '제11전투비행단 (대구 F-15K)', shortName: '대구비행단', faction: 'ROK', type: 'AIRBASE', axis: 'EAST', x: 5.2, z: 22.4 },
+      // --- ROK AUTHENTIC BASES ---
+      { id: 'rok_1corps', name: '지작사 제1군단 (파주·고양)', shortName: '1군단(파주)', faction: 'ROK', type: 'CORPS', axis: 'WEST', x: -9.6, z: 2.0 },
+      { id: 'rok_5corps', name: '지작사 제5군단 (포천·철원)', shortName: '5군단(포천)', faction: 'ROK', type: 'CORPS', axis: 'CENTRAL', x: -5.4, z: 1.2 },
+      { id: 'rok_3corps', name: '지작사 제3군단 (인제·고성)', shortName: '3군단(인제)', faction: 'ROK', type: 'CORPS', axis: 'EAST', x: -0.6, z: 0.4 },
+      { id: 'rok_17fw', name: '공군 제17전투비행단 (청주 F-35A)', shortName: '청주 17전비', faction: 'ROK', type: 'AIRBASE', axis: 'WEST', x: -5.2, z: 12.8 },
+      { id: 'rok_11fw', name: '공군 제11전투비행단 (대구 F-15K)', shortName: '대구 11전비', faction: 'ROK', type: 'AIRBASE', axis: 'EAST', x: 5.2, z: 22.4 },
       { id: 'rok_2fleet', name: '해군 제2함대사령부 (평택)', shortName: '평택 2함대', faction: 'ROK', type: 'NAVAL', axis: 'WEST', x: -11.8, z: 8.6 },
       { id: 'rok_1fleet', name: '해군 제1함대사령부 (동해)', shortName: '동해 1함대', faction: 'ROK', type: 'NAVAL', axis: 'EAST', x: 6.5, z: 6.8 },
-      { id: 'rok_seongju', name: '성주 사드(THAAD)·미사일기지', shortName: '성주 사드기지', faction: 'ROK', type: 'MISSILE', axis: 'CENTRAL', x: 3.6, z: 21.8 },
+      { id: 'rok_seongju', name: '성주 사드(THAAD)·현무 미사일기지', shortName: '성주 사드·현무', faction: 'ROK', type: 'MISSILE', axis: 'CENTRAL', x: 3.6, z: 21.8 },
 
-      // --- KPA (DPRK) REAL BASES ---
-      { id: 'kpa_2corps', name: '인민군 제2군단 (개풍·황해)', shortName: '북 2군단', faction: 'KPA', type: 'CORPS', axis: 'WEST', x: -9.8, z: -1.8 },
-      { id: 'kpa_5corps', name: '인민군 제5군단 (평강·강원)', shortName: '북 5군단', faction: 'KPA', type: 'CORPS', axis: 'CENTRAL', x: -5.6, z: -2.6 },
-      { id: 'kpa_1corps', name: '인민군 제1군단 (고성·동해안)', shortName: '북 1군단', faction: 'KPA', type: 'CORPS', axis: 'EAST', x: -1.0, z: -3.6 },
+      // --- DPRK AUTHENTIC BASES ---
+      { id: 'kpa_2corps', name: '인민군 전방 제2군단 (개풍)', shortName: '북 2군단(개풍)', faction: 'KPA', type: 'CORPS', axis: 'WEST', x: -9.8, z: -1.8 },
+      { id: 'kpa_5corps', name: '인민군 전방 제5군단 (평강)', shortName: '북 5군단(평강)', faction: 'KPA', type: 'CORPS', axis: 'CENTRAL', x: -5.6, z: -2.6 },
+      { id: 'kpa_1corps', name: '인민군 전방 제1군단 (고성)', shortName: '북 1군단(고성)', faction: 'KPA', type: 'CORPS', axis: 'EAST', x: -1.0, z: -3.6 },
       { id: 'kpa_pukchang', name: '북창 공군기지 (MiG-29)', shortName: '북창비행장', faction: 'KPA', type: 'AIRBASE', axis: 'WEST', x: -8.6, z: -16.5 },
-      { id: 'kpa_sunchon', name: '순천·황주 비행단', shortName: '순천비행장', faction: 'KPA', type: 'AIRBASE', axis: 'CENTRAL', x: -11.4, z: -9.8 },
-      { id: 'kpa_nampo_nav', name: '남포 서해함대·잠수함기지', shortName: '남포 서해함대', faction: 'KPA', type: 'NAVAL', axis: 'WEST', x: -16.5, z: -12.2 },
-      { id: 'kpa_wonsan_nav', name: '원산·신포 동해함대기지', shortName: '원산 동해함대', faction: 'KPA', type: 'NAVAL', axis: 'EAST', x: 1.5, z: -12.6 },
-      { id: 'kpa_sakkanmol', name: '삭간몰·신오리 전략미사일기지', shortName: '삭간몰 미사일기지', faction: 'KPA', type: 'MISSILE', axis: 'WEST', x: -11.2, z: -5.4 }
+      { id: 'kpa_sunchon', name: '순천 공군기지 (전술항공단)', shortName: '순천비행장', faction: 'KPA', type: 'AIRBASE', axis: 'CENTRAL', x: -11.4, z: -9.8 },
+      { id: 'kpa_nampo_nav', name: '남포 서해함대사령부', shortName: '남포 서해함대', faction: 'KPA', type: 'NAVAL', axis: 'WEST', x: -16.5, z: -12.2 },
+      { id: 'kpa_wonsan_nav', name: '원산 동해함대·잠수함기지', shortName: '원산 동해함대', faction: 'KPA', type: 'NAVAL', axis: 'EAST', x: 1.5, z: -12.6 },
+      { id: 'kpa_sakkanmol', name: '삭간몰 전략미사일기지', shortName: '삭간몰 전략군', faction: 'KPA', type: 'MISSILE', axis: 'WEST', x: -11.2, z: -5.4 }
     ];
 
-    // 3 Major Operational Corridors (Frontline shifts along these axes as ground forces win battles!)
-    // pos: -1.0 (ROK deep south) <--- 0.0 (MDL/DMZ) ---> +1.0 (DPRK deep north)
+    // 3 Frontline Corridors: pos = -1.0 (ROK deep south) <--- 0.0 (DMZ) ---> +1.0 (DPRK deep north)
     const FRONTLINE_AXES = {
       WEST: {
         id: 'WEST',
-        name: '서부 축선 (문산-개성-사리원-평양)',
+        name: '서부 축선 (파주-개성-사리원-평양)',
         shortName: '서부축선',
-        pos: 0.0, // 0 = DMZ
+        pos: 0.0,
         waypoints: [
-          { t: -1.0, x: -7.8, z: 9.2 },   // Pyeongtaek / Southern Gyeonggi
-          { t: -0.45, x: -7.5, z: 3.5 },  // Seoul / Incheon
-          { t: 0.0, x: -9.7, z: 0.2 },    // DMZ (Munsan-Kaesong)
-          { t: 0.22, x: -9.8, z: -2.2 },  // Kaesong
-          { t: 0.55, x: -10.5, z: -7.5 }, // Sariwon
-          { t: 1.0, x: -11.5, z: -13.5 }  // Pyongyang
+          { t: -1.0, x: -7.8, z: 9.2 },
+          { t: -0.45, x: -7.5, z: 3.5 },
+          { t: 0.0, x: -9.7, z: 0.2 },
+          { t: 0.22, x: -9.8, z: -2.2 },
+          { t: 0.55, x: -10.5, z: -7.5 },
+          { t: 1.0, x: -11.5, z: -13.5 }
         ]
       },
       CENTRAL: {
         id: 'CENTRAL',
-        name: '중부 축선 (철원-평강-세포-원산)',
+        name: '중부 축선 (철원-평강-원산)',
         shortName: '중부축선',
         pos: 0.0,
         waypoints: [
-          { t: -1.0, x: -4.2, z: 16.5 },  // Daejeon
-          { t: -0.35, x: -5.2, z: 3.2 },  // Uijeongbu / Northern Seoul
-          { t: 0.0, x: -5.5, z: -0.7 },   // DMZ (Cheorwon-Pyeonggang)
-          { t: 0.45, x: -4.2, z: -6.8 },  // Sepo / Ichon
-          { t: 1.0, x: -1.2, z: -12.0 }   // Wonsan
+          { t: -1.0, x: -4.2, z: 16.5 },
+          { t: -0.35, x: -5.2, z: 3.2 },
+          { t: 0.0, x: -5.5, z: -0.7 },
+          { t: 0.45, x: -4.2, z: -6.8 },
+          { t: 1.0, x: -1.2, z: -12.0 }
         ]
       },
       EAST: {
         id: 'EAST',
-        name: '동부 축선 (고성-통천-원산-함흥)',
+        name: '동부 축선 (고성-통천-함흥)',
         shortName: '동부축선',
         pos: 0.0,
         waypoints: [
-          { t: -1.0, x: 5.5, z: 23.0 },   // Daegu / Pohang
-          { t: -0.35, x: -1.5, z: 2.2 },  // Chuncheon / Gangneung
-          { t: 0.0, x: -0.8, z: -2.2 },   // DMZ (Goseong-Kosong)
-          { t: 0.5, x: 0.2, z: -11.5 },   // Wonsan East Coast
-          { t: 1.0, x: 2.5, z: -21.5 }    // Hamhung
+          { t: -1.0, x: 5.5, z: 23.0 },
+          { t: -0.35, x: -1.5, z: 2.2 },
+          { t: 0.0, x: -0.8, z: -2.2 },
+          { t: 0.5, x: 0.2, z: -11.5 },
+          { t: 1.0, x: 2.5, z: -21.5 }
         ]
       }
     };
 
-    // Cities with Axis & Required Frontline Threshold (`frontReq`) for Ground Assault!
-    // For ROK attacking KPA cities: axis.pos must be >= frontReq
-    // For KPA attacking ROK cities: axis.pos must be <= frontReq
     const CITIES_DATA = [
       // --- SOUTH KOREA (ROK) ---
       {
         id: 'seoul', name: '서울특별시', faction: 'ROK',
         axis: 'WEST', frontReq: -0.25,
         x: -7.5, z: 3.5, scale: 2.35, isCapital: true,
-        pop: '940만명', garrison: '수도방위사령부 · 사드/천궁-II·L-SAM 포대',
+        pop: '940만명', garrison: '수도방위사령부 · 사드/L-SAM·천궁-II 다층방공',
         maxHp: 1250, adMax: 18, landmark: 'SEOUL',
-        desc: '대한민국의 수도이자 최대 메가시티. 지상군 침공을 위해서는 서부·중부 전선 방어선을 먼저 돌파해야 합니다.'
+        desc: '대한민국 수도. 서부·중부 전선 방어선을 돌파하기 전까지 적 지상군의 직접 기갑 돌격이 차단됩니다.'
       },
       {
         id: 'incheon', name: '인천광역시', faction: 'ROK',
@@ -759,103 +690,79 @@
         x: -11.5, z: 4.8, scale: 1.55, isPort: true,
         pop: '300만명', garrison: '해군 제2함대 · 인천해역방어사령부',
         maxHp: 760, adMax: 10, landmark: 'PORT',
-        desc: '서해 북방한계선(NLL) 최전선 항만 및 국제항공 허브.'
+        desc: '서해 NLL 최전선 항만 및 수도권 서측 방어 거점.'
       },
       {
         id: 'chuncheon', name: '춘천·중동부전선', faction: 'ROK',
-        axis: 'EAST', frontReq: 0.05, // Frontline target right at DMZ
-        x: -1.5, z: 1.8, scale: 1.25, isFrontline: true,
-        pop: '29만명', garrison: '육군 제2·3군단 · K2 기갑/K9 자주포병여단',
+        axis: 'EAST', frontReq: 0.05, isFrontline: true,
+        x: -1.5, z: 1.8, scale: 1.25,
+        pop: '29만명', garrison: '지작사 제2·3군단 · K2 기갑/K9 자주포병여단',
         maxHp: 680, adMax: 8, landmark: 'BASE',
-        desc: '중동부 전선 방어 거점. 휴전선과 맞닿아 있어 개전 즉시 기갑·포병 교전이 벌어집니다.'
+        desc: '중동부 전선 방어 거점. 개전 즉시 기갑·포병 교전이 벌어지는 최전선입니다.'
       },
       {
         id: 'pyeongtaek', name: '평택·오산 기지', faction: 'ROK',
-        axis: 'WEST', frontReq: -0.65,
-        x: -7.8, z: 9.2, scale: 1.35, isBase: true,
+        axis: 'WEST', frontReq: -0.65, isBase: true,
+        x: -7.8, z: 9.2, scale: 1.35,
         pop: '60만명', garrison: '공군작전사령부 · 해군 제2함대',
         maxHp: 720, adMax: 14, landmark: 'AIRBASE',
-        desc: '대한민국 공군작전사령부 및 서해 전략 해군기지가 위치한 후방 핵심 작전 거점입니다.'
+        desc: '공군작전사령부 및 서해 전략 해군기지가 위치한 핵심 작전 거점입니다.'
       },
       {
         id: 'daejeon', name: '대전광역시', faction: 'ROK',
         axis: 'CENTRAL', frontReq: -0.75,
         x: -4.2, z: 16.5, scale: 1.5,
-        pop: '145만명', garrison: '육·해·공군본부(계룡대) · 국방과학연구소',
+        pop: '145만명', garrison: '계룡대 3군 본부 · 국방과학연구소',
         maxHp: 820, adMax: 12, landmark: 'CITY',
-        desc: '계룡대 3군 본부와 국방과학연구소(ADD)가 인접한 중부 내륙 핵심 거점입니다.'
+        desc: '계룡대 3군 본부와 국방과학연구소(ADD)가 위치한 중부 내륙 핵심 거점입니다.'
       },
       {
         id: 'daegu', name: '대구·성주 방공기지', faction: 'ROK',
-        axis: 'EAST', frontReq: -0.80,
-        x: 5.5, z: 23.0, scale: 1.65, isBase: true,
+        axis: 'EAST', frontReq: -0.80, isBase: true,
+        x: 5.5, z: 23.0, scale: 1.65,
         pop: '237만명', garrison: '공군 제11전투비행단 · 성주 사드(THAAD) 포대',
         maxHp: 840, adMax: 14, landmark: 'AIRBASE',
         desc: 'F-15K 전투비행단 및 고고도 미사일방어체계(THAAD) 핵심 거점입니다.'
       },
       {
-        id: 'pohang', name: '포항·울산 공업지대', faction: 'ROK',
-        axis: 'EAST', frontReq: -0.85,
-        x: 10.8, z: 24.5, scale: 1.5, isPort: true,
-        pop: '160만명', garrison: '해병대 제1사단 · 해군 1함대 남부전대',
-        maxHp: 780, adMax: 8, landmark: 'PORT',
-        desc: '동해안 상륙작전 거점인 해병대 1사단과 국가 중화학 군수 산업단지입니다.'
-      },
-      {
-        id: 'gwangju', name: '광주광역시', faction: 'ROK',
-        axis: 'WEST', frontReq: -0.90,
-        x: -10.5, z: 28.5, scale: 1.45,
-        pop: '142만명', garrison: '공군 제1전투비행단 · 31보병사단',
-        maxHp: 740, adMax: 8, landmark: 'CITY',
-        desc: '호남권 핵심 대도시 및 전술항공기 출격 거점입니다.'
-      },
-      {
         id: 'busan', name: '부산광역시', faction: 'ROK',
-        axis: 'EAST', frontReq: -0.95,
-        x: 8.8, z: 31.0, scale: 2.15, isPort: true,
+        axis: 'EAST', frontReq: -0.95, isPort: true,
+        x: 8.8, z: 31.0, scale: 2.15,
         pop: '330만명', garrison: '해군작전사령부 · 이지스 기동전단',
         maxHp: 1150, adMax: 14, landmark: 'BUSAN',
         desc: '대한민국 제2의 도시이자 최후방 전략 군수·물류 항만입니다.'
       },
 
-      // --- NORTH KOREA (KPA) ---
+      // --- NORTH KOREA (DPRK) ---
       {
         id: 'kaesong', name: '개성·서부전선', faction: 'KPA',
-        axis: 'WEST', frontReq: -0.05, // Frontline target right at DMZ
-        x: -9.8, z: -2.2, scale: 1.35, isFrontline: true,
+        axis: 'WEST', frontReq: -0.05, isFrontline: true,
+        x: -9.8, z: -2.2, scale: 1.35,
         pop: '31만명', garrison: '인민군 제2군단 · 천마-2호 기갑/170mm 장사정포',
         maxHp: 700, adMax: 8, landmark: 'BASE',
         desc: '서부 축선 최전방 요충지. 개성 방어선을 돌파해야 사리원과 평양으로 북진할 수 있습니다.'
       },
       {
         id: 'sariwon', name: '사리원·황해전선', faction: 'KPA',
-        axis: 'WEST', frontReq: 0.35,
-        x: -10.5, z: -7.5, scale: 1.3, isBase: true,
+        axis: 'WEST', frontReq: 0.35, isBase: true,
+        x: -10.5, z: -7.5, scale: 1.3,
         pop: '37만명', garrison: '제4군단 · 미사일여단 TEL 기지',
         maxHp: 680, adMax: 8, landmark: 'BASE',
-        desc: '평양 남방 관문이자 황해북도 교통·미사일 이동식발사대(TEL) 작전 거점입니다.'
+        desc: '평양 남방 관문이자 황해북도 교통·미사일 이동식발사대(TEL) 거점입니다.'
       },
       {
         id: 'pyongyang', name: '평양직할시', faction: 'KPA',
-        axis: 'WEST', frontReq: 0.68,
-        x: -11.5, z: -13.5, scale: 2.25, isCapital: true,
+        axis: 'WEST', frontReq: 0.68, isCapital: true,
+        x: -11.5, z: -13.5, scale: 2.25,
         pop: '310만명', garrison: '호위사령부 · 평양방어사령부 · 번개-6 포대',
         maxHp: 1250, adMax: 18, landmark: 'PYONGYANG',
-        desc: '북한의 수도. 지상군으로 점령하려면 개성과 사리원 전선을 차례로 돌파해야 하며, 그전에는 공군·미사일 타격만 가능합니다.'
-      },
-      {
-        id: 'nampo', name: '남포특별시', faction: 'KPA',
-        axis: 'WEST', frontReq: 0.65,
-        x: -15.5, z: -12.0, scale: 1.5, isPort: true,
-        pop: '110만명', garrison: '서해함대사령부 · 잠수함 기지',
-        maxHp: 750, adMax: 9, landmark: 'PORT',
-        desc: '평양의 서해 관문이자 서해함대 주력 함정과 잠수정이 출항하는 군항입니다.'
+        desc: '북한 수도. 개성과 사리원 전선을 차례로 돌파해야 지상군 점령이 가능하며, 그전에는 공군·해군·미사일 타격만 가능합니다.'
       },
       {
         id: 'wonsan', name: '원산시', faction: 'KPA',
-        axis: 'CENTRAL', frontReq: 0.45,
-        x: -1.2, z: -12.0, scale: 1.55, isPort: true,
-        pop: '36만명', garrison: '동해함대사령부 · 갈마 미사일시험장',
+        axis: 'CENTRAL', frontReq: 0.45, isPort: true,
+        x: -1.2, z: -12.0, scale: 1.55,
+        pop: '36만명', garrison: '동해함대사령부 · 갈마 미사일기지',
         maxHp: 780, adMax: 10, landmark: 'PORT',
         desc: '동해안 최대 전략 군항이자 중부·동부 축선의 핵심 전략 목표입니다.'
       },
@@ -866,54 +773,37 @@
         pop: '77만명', garrison: '제7군단 · 군수화학공업단지',
         maxHp: 800, adMax: 9, landmark: 'CITY',
         desc: '북한 제2의 공업도시이자 로켓 추진체 및 군수 물자 생산 중심지입니다.'
-      },
-      {
-        id: 'sinuiju', name: '신의주시', faction: 'KPA',
-        axis: 'WEST', frontReq: 0.88,
-        x: -19.5, z: -25.5, scale: 1.45,
-        pop: '36만명', garrison: '제8군단 · 방공포병사단',
-        maxHp: 720, adMax: 8, landmark: 'CITY',
-        desc: '압록강 하구의 북서부 후방 병참 및 예비전력 집결지입니다.'
-      },
-      {
-        id: 'chongjin', name: '청진시', faction: 'KPA',
-        axis: 'EAST', frontReq: 0.90,
-        x: 13.5, z: -36.5, scale: 1.6, isPort: true,
-        pop: '66만명', garrison: '동해함대 북부전대 · 제9군단',
-        maxHp: 760, adMax: 8, landmark: 'PORT',
-        desc: '함경북도 최대 항구 도시이자 북동부 전략 거점입니다.'
       }
     ];
 
-    // Realistic Defense White Paper Weapon Rosters & Real Base Assignments
     const WEAPONS_DB = {
       ROK: [
         {
-          id: 'rok_k2', name: 'K2 흑표 기갑여단 돌파', category: 'GROUND',
+          id: 'rok_k2', name: 'K2 흑표 기갑여단', category: 'GROUND',
           unitType: 'TANK', unitName: '대',
           stock: 260, maxStock: 260, batchUse: 35, reserveGain: 25,
           cost: 210, manpower: 4200, damage: 195, yieldScale: 1.05,
           salvo: 3, evade: 0.88, speed: 0.42, frontPush: 0.14,
           badge: '전방군단 · 축선돌파',
-          desc: '파주·포천·인제 전방 군단에서 K2 흑표 35대가 출동해 활성 전선에서 적 기갑과 교전하고 전선을 북진시킵니다. (전선 도달 도시만 공격 가능)'
+          desc: '파주·포천·인제 전방 군단에서 K2 흑표 35대가 출동해 활성 전선에서 적 기갑과 교전하고 전선을 북진시킵니다.'
         },
         {
-          id: 'rok_k9', name: 'K9A1·천무 포병 화력지원', category: 'GROUND',
+          id: 'rok_k9', name: 'K9A1/천무 포병여단', category: 'GROUND',
           unitType: 'ARTILLERY', unitName: '문',
           stock: 1300, maxStock: 1300, batchUse: 72, reserveGain: 90,
           cost: 140, manpower: 2400, damage: 150, yieldScale: 0.92,
           salvo: 5, evade: 0.56, speed: 0.58, frontPush: 0.08,
-          badge: '군단포병 · 전선제압',
-          desc: '전방 군단 포병여단(72문)이 사격 진지에서 일제 포격을 가해 전선 적 진지를 제압하고 전선을 북진시킵니다.'
+          badge: '화력지원 · 대화력전',
+          desc: '전방 군단 포병여단(72문)이 화력지원을 가합니다. 사격 시 적 대포병레이더의 반격이 유발될 수 있습니다.'
         },
         {
-          id: 'rok_aegis', name: '세종대왕급 이지스 순항탄', category: 'NAVY',
+          id: 'rok_aegis', name: '세종대왕급 이지스 구축함', category: 'NAVY',
           unitType: 'NAVY', unitName: '척',
           stock: 6, maxStock: 6, batchUse: 1, reserveGain: 0,
           cost: 250, manpower: 300, damage: 220, yieldScale: 1.25,
           salvo: 4, evade: 0.52, speed: 0.54,
-          badge: '평택·동해함대 · 함대지',
-          desc: '평택 2함대 또는 동해 1함대 기지에서 이지스 구축함이 출항해 해성 함대지 순항미사일 4발을 발사합니다.'
+          badge: '평택·동해함대 · 해성/현무3',
+          desc: '평택 2함대 또는 동해 1함대 이지스 구축함이 함대지 순항미사일(해성/현무-3) 4발을 발사합니다.'
         },
         {
           id: 'rok_sub', name: '도산안창호급 잠수함 SLBM', category: 'NAVY',
@@ -921,116 +811,116 @@
           stock: 18, maxStock: 18, batchUse: 2, reserveGain: 2,
           cost: 330, manpower: 100, damage: 270, yieldScale: 1.48,
           salvo: 2, evade: 0.80, speed: 0.56,
-          badge: '잠수함사 · 수중은밀',
-          desc: '동·서해 작전 해역의 도산안창호급 잠수함에서 현무-4-4 SLBM 2발을 은밀 발사합니다.'
+          badge: '잠수함사 · 수중은밀타격',
+          desc: '도산안창호급 잠수함에서 현무-4-4 SLBM 2발을 은밀 발사합니다.'
         },
         {
-          id: 'rok_f35', name: 'F-35A · KF-21 편대 출격', category: 'AIR',
+          id: 'rok_f35', name: 'F-35A / KF-21 전투비행단', category: 'AIR',
           unitType: 'JET', unitName: '대',
           stock: 59, maxStock: 59, batchUse: 4, reserveGain: 4,
           cost: 300, manpower: 150, damage: 255, yieldScale: 1.38,
           salvo: 4, evade: 0.88, speed: 0.72,
-          badge: '청주·대구비행단 · 종심타격',
-          desc: '청주(17전비) 또는 대구(11전비) 기지에서 전투기 편대가 이륙해 전선 너머 적 후방 도시까지 직접 종심 공습합니다.'
+          badge: '청주·대구비행단 · SEAD/정밀폭격',
+          desc: '청주(17전비) 또는 대구(11전비) 기지에서 V자 편대가 이륙해 방공망 제압(SEAD) 및 종심 정밀 폭격을 수행합니다.'
         },
         {
-          id: 'rok_hyunmoo', name: '현무-4/5 초고위력 탄도탄', category: 'MISSILE',
+          id: 'rok_hyunmoo', name: '현무-4/5 전략미사일', category: 'MISSILE',
           unitType: 'STRATEGIC', unitName: '발',
           stock: 45, maxStock: 45, batchUse: 2, reserveGain: 4,
           cost: 440, manpower: 200, damage: 450, yieldScale: 2.25,
           salvo: 2, evade: 0.45, speed: 0.65,
           isStrategicHighThreat: true,
-          badge: '미사일사령부 · 괴물탄두',
-          desc: '성주·중부 미사일기지에서 현무-4/5 초고위력 탄도미사일 2발을 발사해 적 종심 지휘부를 초토화합니다.'
+          badge: '미사일사령부 · 고위력관통',
+          desc: '성주·중부 미사일사령부에서 현무-4/5 초고위력 탄도탄 2발을 발사해 적 종심 지휘부를 관통 타격합니다.'
         },
         {
-          id: 'rok_kamd', name: '사드(THAAD)·L-SAM 방공전개', category: 'MISSILE',
+          id: 'rok_kamd', name: 'THAAD / L-SAM / 천궁-II', category: 'MISSILE',
           unitType: 'DEFENSE', unitName: '발',
           stock: 120, maxStock: 120, batchUse: 10, reserveGain: 18,
           cost: 170, manpower: 700, damage: 0, yieldScale: 0,
           isDefense: true, addAd: 10, repairHp: 150,
-          badge: 'KAMD · 고고도요격',
-          desc: '사드·L-SAM·천궁-II 요격미사일 10발을 선택한 아군 도시에 전개하고 피해를 복구합니다.'
+          badge: 'KAMD · 고고도/중고도 방공',
+          desc: '사드·L-SAM·천궁-II 요격미사일 10발을 선택한 아군 도시에 전개하고 방어 진지를 복구합니다.'
         }
       ],
       KPA: [
         {
-          id: 'kpa_armor', name: '천마-2호 기갑군단 돌격', category: 'GROUND',
+          id: 'kpa_armor', name: '천마-2호 기갑사단', category: 'GROUND',
           unitType: 'TANK', unitName: '대',
           stock: 450, maxStock: 450, batchUse: 50, reserveGain: 45,
           cost: 200, manpower: 8500, damage: 185, yieldScale: 1.05,
           salvo: 3, evade: 0.86, speed: 0.40, frontPush: -0.14,
-          badge: '전방군단 · 남진돌파',
-          desc: '개풍·평강·고성 전방 군단에서 천마-2호 전차 50대가 출동해 국군 기갑과 교전하고 전선을 남진시킵니다. (전선 도달 도시만 공격 가능)'
+          badge: '전방군단 · 남진축선돌파',
+          desc: '개풍·평강·고성 전방 군단에서 천마-2호 전차 50대가 출동해 국군 기갑과 교전하고 전선을 남진시킵니다.'
         },
         {
-          id: 'kpa_artillery', name: '170mm 주체포·600mm 방사포', category: 'GROUND',
+          id: 'kpa_artillery', name: '170mm 주체포 / 600mm 방사포', category: 'GROUND',
           unitType: 'ARTILLERY', unitName: '문',
           stock: 2400, maxStock: 2400, batchUse: 120, reserveGain: 150,
           cost: 130, manpower: 3800, damage: 155, yieldScale: 0.96,
           salvo: 6, evade: 0.62, speed: 0.58, frontPush: -0.08,
-          badge: '전방포병 · 포화제압',
-          desc: '전방 갱도 진지에서 170mm 주체포·600mm 방사포 120문이 일제 사격해 아군 전선을 제압하고 남진시킵니다.'
+          badge: '집중포격 · 대화력전',
+          desc: '전방 갱도 진지에서 170mm 주체포·600mm 방사포 120문이 집중 포격을 가합니다.'
         },
         {
-          id: 'kpa_navy', name: '압록급 호위함·금성 순항탄', category: 'NAVY',
+          id: 'kpa_navy', name: '압록급 호위함 / 고속정 편대', category: 'NAVY',
           unitType: 'NAVY', unitName: '척',
           stock: 85, maxStock: 85, batchUse: 6, reserveGain: 5,
           cost: 175, manpower: 1100, damage: 160, yieldScale: 1.08,
           salvo: 4, evade: 0.52, speed: 0.52,
-          badge: '남포·원산함대 · 연안타격',
-          desc: '남포 서해함대 또는 원산 동해함대에서 호위함·고속정이 출항해 금성-3호 순항미사일을 발사합니다.'
+          badge: '남포·원산함대 · 해상타격',
+          desc: '남포 서해함대 또는 원산 동해함대에서 호위함·고속정 편대가 출항해 함대지 순항탄을 발사합니다.'
         },
         {
-          id: 'kpa_sub', name: '신포급·로미오 잠수함 SLBM', category: 'NAVY',
+          id: 'kpa_sub', name: '신포급 전략잠수함대 SLBM', category: 'NAVY',
           unitType: 'SUB', unitName: '척',
           stock: 70, maxStock: 70, batchUse: 2, reserveGain: 2,
           cost: 290, manpower: 200, damage: 245, yieldScale: 1.42,
           salvo: 2, evade: 0.74, speed: 0.53,
-          badge: '잠수함대 · 북극성탄',
-          desc: '신포·남포 잠수함기지에서 작전 중인 잠수함이 동·서해에서 북극성 SLBM을 기습 발사합니다.'
+          badge: '잠수함대 · SLBM 기습',
+          desc: '신포급 전략잠수함이 동·서해에서 북극성 SLBM을 기습 발사합니다.'
         },
         {
-          id: 'kpa_air', name: 'MiG-29 · 자폭무인기 편대', category: 'AIR',
+          id: 'kpa_air', name: 'MiG-29 / 자폭무인기 편대', category: 'AIR',
           unitType: 'JET', unitName: '대',
           stock: 180, maxStock: 180, batchUse: 8, reserveGain: 12,
           cost: 210, manpower: 300, damage: 190, yieldScale: 1.18,
           salvo: 4, evade: 0.52, speed: 0.68,
-          badge: '북창·순천기지 · 종심공습',
-          desc: '북창 또는 순천 공군기지에서 MiG-29 및 무인기 편대가 이륙해 전선 너머 남측 도시를 공습합니다.'
+          badge: '북창·순천기지 · 공중강습',
+          desc: '북창 또는 순천 비행장에서 MiG-29 및 자폭무인기 편대가 출격해 종심 공습을 감행합니다.'
         },
         {
-          id: 'kpa_kn23', name: '화성-17 · 전술핵탄두 타격', category: 'MISSILE',
+          id: 'kpa_kn23', name: '화성-17 / KN-23 전술핵탄도탄', category: 'MISSILE',
           unitType: 'NUCLEAR', unitName: '발',
           stock: 35, maxStock: 35, batchUse: 1, reserveGain: 2,
           cost: 460, manpower: 400, damage: 520, yieldScale: 2.55,
           salvo: 1, evade: 0.58, speed: 0.56,
           isNuclear: true,
           isStrategicHighThreat: true,
-          badge: '삭간몰기지 · 전략핵탄두',
-          desc: '삭간몰·신오리 미사일기지에서 화성-17 및 전술핵탄두를 발사합니다. 적 사드·L-SAM 요격망을 뚫으면 도시가 초토화됩니다.'
+          badge: '삭간몰전략군 · 전술핵탄두',
+          desc: '삭간몰 전략미사일기지에서 화성-17 및 KN-23 전술핵탄두를 발사합니다. 적 사드·L-SAM 요격망을 돌파하면 도시가 초토화됩니다.'
         },
         {
-          id: 'kpa_sam', name: '번개-6호(KN-06) 방공전개', category: 'MISSILE',
+          id: 'kpa_sam', name: '번개-6호 / 번개-5호 방공망', category: 'MISSILE',
           unitType: 'DEFENSE', unitName: '발',
           stock: 95, maxStock: 95, batchUse: 10, reserveGain: 15,
           cost: 165, manpower: 1400, damage: 0, yieldScale: 0,
           isDefense: true, addAd: 10, repairHp: 150,
-          badge: '평양방공 · 진지복구',
-          desc: '번개-6호 지대공미사일 10발을 선택한 아군 도시에 전개하고 갱도 진지를 복구합니다.'
+          badge: '대공방어 · 요격미사일',
+          desc: '번개-6호·번개-5호 지대공미사일 10발을 선택한 아군 도시에 전개하고 갱도 진지를 복구합니다.'
         }
       ]
     };
 
     // =========================================================================
-    // 3. GAME STATE & SHARED RESOURCE CACHE (ZERO MEMORY LEAK)
+    // 3. GAME STATE & SHARED RESOURCE CACHE
     // =========================================================================
     const state = {
       started: false,
       playerFaction: 'ROK',
       enemyFaction: 'KPA',
       playerAIDelegation: 40,
-      aiDoctrine: 'BALANCED', // BALANCED | OFFENSIVE | DEFENSIVE
+      aiDoctrine: 'BALANCED',
       gameSpeed: 1,
       simMinutes: 0,
       cp: 1400,
@@ -1062,11 +952,8 @@
       navalUnits: [],
       activeThreatWarning: null,
       cameraShake: 0,
-      stats: {
-        strikesLaunched: 0,
-        intercepts: 0,
-        citiesDestroyed: 0
-      },
+      mobilizeCooldown: 0,
+      stats: { strikesLaunched: 0, intercepts: 0, citiesDestroyed: 0 },
       aiTimer: 3.5,
       aiWavePhase: 0,
       playerAiTimer: 3.6,
@@ -1082,7 +969,6 @@
     let targetReticle;
     const clock = new THREE.Clock();
 
-    // Shared Geometries & Materials for smooth 60 FPS
     const SHARED = {};
     function initSharedAssets() {
       SHARED.sphereProjGeo = new THREE.SphereGeometry(0.16, 6, 6);
@@ -1113,7 +999,6 @@
 
       SHARED.smokeGeo = new THREE.SphereGeometry(0.28, 6, 6);
 
-      // 3D Fighter Jet Geometries
       SHARED.jetFuselageGeo = new THREE.ConeGeometry(0.16, 1.15, 5);
       SHARED.jetFuselageGeo.rotateX(Math.PI / 2);
       SHARED.jetWingGeo = new THREE.BoxGeometry(1.15, 0.04, 0.36);
@@ -1122,16 +1007,11 @@
       SHARED.afterburnerMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
       SHARED.kpaAfterburnerMat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
 
-      // 3D Tank & Wreck Geometries
       SHARED.tankHullGeo = new THREE.BoxGeometry(0.44, 0.18, 0.72);
       SHARED.tankTurretGeo = new THREE.BoxGeometry(0.3, 0.14, 0.36);
       SHARED.tankBarrelGeo = new THREE.CylinderGeometry(0.03, 0.035, 0.55, 6);
       SHARED.tankBarrelGeo.rotateX(Math.PI / 2);
-      SHARED.wreckCharMat = new THREE.MeshStandardMaterial({
-        color: 0x18181b,
-        roughness: 0.92,
-        metalness: 0.2
-      });
+      SHARED.wreckCharMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.92, metalness: 0.2 });
       SHARED.wreckEmberMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
       SHARED.emberGeo = new THREE.SphereGeometry(0.11, 5, 5);
     }
@@ -1140,27 +1020,18 @@
       const group = new THREE.Group();
       const bodyMat = new THREE.MeshStandardMaterial({
         color: faction === 'ROK' ? 0x64748b : 0x4b5563,
-        metalness: 0.8,
-        roughness: 0.25
+        metalness: 0.8, roughness: 0.25
       });
-      const fuselage = new THREE.Mesh(SHARED.jetFuselageGeo, bodyMat);
-      group.add(fuselage);
-
+      group.add(new THREE.Mesh(SHARED.jetFuselageGeo, bodyMat));
       const wings = new THREE.Mesh(SHARED.jetWingGeo, bodyMat);
       wings.position.z = -0.1;
       group.add(wings);
-
       const tail = new THREE.Mesh(SHARED.jetTailGeo, bodyMat);
       tail.position.set(0, 0.14, -0.4);
       group.add(tail);
-
-      const burner = new THREE.Mesh(
-        SHARED.afterburnerGeo,
-        faction === 'ROK' ? SHARED.afterburnerMat : SHARED.kpaAfterburnerMat
-      );
+      const burner = new THREE.Mesh(SHARED.afterburnerGeo, faction === 'ROK' ? SHARED.afterburnerMat : SHARED.kpaAfterburnerMat);
       burner.position.z = -0.62;
       group.add(burner);
-
       return group;
     }
 
@@ -1168,8 +1039,7 @@
       const group = new THREE.Group();
       const armorMat = new THREE.MeshStandardMaterial({
         color: faction === 'ROK' ? 0x3f6212 : 0x57534e,
-        roughness: 0.65,
-        metalness: 0.4
+        roughness: 0.65, metalness: 0.4
       });
       const hull = new THREE.Mesh(SHARED.tankHullGeo, armorMat);
       hull.position.y = 0.1;
@@ -1177,10 +1047,7 @@
 
       const turretGroup = new THREE.Group();
       turretGroup.position.set(0, 0.24, -0.04);
-
-      const turret = new THREE.Mesh(SHARED.tankTurretGeo, armorMat);
-      turretGroup.add(turret);
-
+      turretGroup.add(new THREE.Mesh(SHARED.tankTurretGeo, armorMat));
       const barrel = new THREE.Mesh(SHARED.tankBarrelGeo, armorMat);
       barrel.position.set(0, 0, 0.38);
       turretGroup.add(barrel);
@@ -1216,16 +1083,7 @@
       wreckGroup.add(scorch);
 
       scene.add(wreckGroup);
-      state.tankWrecks.push({
-        mesh: wreckGroup,
-        ember,
-        x: pos.x,
-        y,
-        z: pos.z,
-        age: 0,
-        maxAge: 65 + Math.random() * 25
-      });
-
+      state.tankWrecks.push({ mesh: wreckGroup, ember, x: pos.x, y, z: pos.z, age: 0, maxAge: 65 + Math.random() * 25 });
       if (state.tankWrecks.length > 36) {
         const oldest = state.tankWrecks.shift();
         scene.remove(oldest.mesh);
@@ -1233,23 +1091,19 @@
     }
 
     // =========================================================================
-    // 4. FRONTLINE AXIS INTERPOLATION & GROUND ASSAULT VALIDATION
+    // 4. FRONTLINE AXIS INTERPOLATION & GROUND REDIRECTION DOCTRINE
     // =========================================================================
     function getFrontlineCoords(axisId) {
       const axis = state.frontlines[axisId];
       if (!axis) return { x: -5.5, z: 0 };
       const t = Math.max(-1.0, Math.min(1.0, axis.pos));
       const wps = axis.waypoints;
-
       for (let i = 0; i < wps.length - 1; i++) {
         const a = wps[i];
         const b = wps[i + 1];
         if (t >= a.t && t <= b.t) {
           const u = (t - a.t) / Math.max(0.0001, b.t - a.t);
-          return {
-            x: a.x + (b.x - a.x) * u,
-            z: a.z + (b.z - a.z) * u
-          };
+          return { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u };
         }
       }
       return { x: wps[2].x, z: wps[2].z };
@@ -1259,11 +1113,20 @@
       if (!city || city.faction === attackerFaction) return false;
       const axis = state.frontlines[city.axis];
       if (!axis) return true;
-      if (attackerFaction === 'ROK') {
-        return axis.pos >= city.frontReq;
-      } else {
-        return axis.pos <= city.frontReq;
+      return attackerFaction === 'ROK' ? axis.pos >= city.frontReq : axis.pos <= city.frontReq;
+    }
+
+    // Find the active frontline target on a given axis for automatic ground redirection
+    function getActiveFrontlineTargetOnAxis(attackerFaction, axisId) {
+      const candidates = Object.values(state.cities).filter(
+        c => c.faction !== attackerFaction && c.axis === axisId && !c.destroyed
+      );
+      if (candidates.length === 0) {
+        return Object.values(state.cities).find(c => c.faction !== attackerFaction && !c.destroyed) || null;
       }
+      // Pick the closest frontline city along that axis
+      candidates.sort((a, b) => (attackerFaction === 'ROK' ? a.frontReq - b.frontReq : b.frontReq - a.frontReq));
+      return candidates[0];
     }
 
     function shiftFrontline(axisId, delta, reasonText = '') {
@@ -1280,9 +1143,27 @@
         addCombatLog(`[전선변동] ${axis.shortName} ${dirLabel} (${sideLabel})`, delta > 0 ? 'INFO' : 'WARN');
       }
 
+      updateOplanPhaseBadge();
       updateTargetPanel();
       if (!document.getElementById('city-overview-drawer').classList.contains('hidden')) {
         renderAxisProgressBox();
+      }
+    }
+
+    function updateOplanPhaseBadge() {
+      const maxAdv = Math.max(
+        Math.abs(state.frontlines.WEST.pos),
+        Math.abs(state.frontlines.CENTRAL.pos),
+        Math.abs(state.frontlines.EAST.pos)
+      );
+      const badge = document.getElementById('hud-oplan-phase');
+      if (!badge) return;
+      if (maxAdv < 0.25) {
+        badge.textContent = 'PHASE I: 대화력전·방공제압';
+      } else if (maxAdv < 0.65) {
+        badge.textContent = 'PHASE II: 3대 축선 돌파기동';
+      } else {
+        badge.textContent = 'PHASE III: 종심기동·전략목표확보';
       }
     }
 
@@ -1294,34 +1175,23 @@
       return s - Math.floor(s);
     }
     function valueNoise(x, z) {
-      const ix = Math.floor(x);
-      const iz = Math.floor(z);
-      const fx = x - ix;
-      const fz = z - iz;
-      const ux = fx * fx * (3 - 2 * fx);
-      const uz = fz * fz * (3 - 2 * fz);
-      const a = hash2D(ix, iz);
-      const b = hash2D(ix + 1, iz);
-      const c = hash2D(ix, iz + 1);
-      const d = hash2D(ix + 1, iz + 1);
+      const ix = Math.floor(x), iz = Math.floor(z);
+      const fx = x - ix, fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+      const a = hash2D(ix, iz), b = hash2D(ix + 1, iz), c = hash2D(ix, iz + 1), d = hash2D(ix + 1, iz + 1);
       return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
     }
     function fbm(x, z) {
-      let v = 0;
-      let amp = 0.5;
-      let freq = 0.14;
+      let v = 0, amp = 0.5, freq = 0.14;
       for (let i = 0; i < 3; i++) {
         v += amp * valueNoise(x * freq, z * freq);
-        freq *= 2.1;
-        amp *= 0.5;
+        freq *= 2.1; amp *= 0.5;
       }
       return v;
     }
 
     function getKoreanPeninsulaMask(x, z) {
-      let centerX = -2.0;
-      let halfWidth = 14.0;
-
+      let centerX = -2.0, halfWidth = 14.0;
       if (z < -22) {
         const t = Math.min(1, (-22 - z) / 26);
         centerX = -3.0 + t * 4.5;
@@ -1342,16 +1212,14 @@
 
       const coastNoise = (fbm(x * 0.65 + 11.3, z * 0.65 - 7.1) - 0.5) * 5.0;
       const westIndent = x < centerX ? (fbm(x * 1.3, z * 1.1) - 0.45) * 3.4 : 0;
-
       const distFromSpine = Math.abs(x - centerX) + coastNoise + westIndent;
+
       let land = 0;
       if (z >= -47 && z <= 36.5 && distFromSpine < halfWidth) {
         land = Math.min(1, (halfWidth - distFromSpine) / 2.6);
       }
 
-      const dxJeju = (x - (-11.5)) / 4.2;
-      const dzJeju = (z - 44.5) / 2.2;
-      const dJeju = Math.sqrt(dxJeju * dxJeju + dzJeju * dzJeju);
+      const dJeju = Math.hypot((x - (-11.5)) / 4.2, (z - 44.5) / 2.2);
       if (dJeju < 1.0) land = Math.max(land, (1.0 - dJeju) * 1.4);
 
       const dUlleung = Math.hypot(x - 21.5, z - 11.5);
@@ -1421,8 +1289,7 @@
         raycaster = new THREE.Raycaster();
         mouse = new THREE.Vector2();
 
-        const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.85);
-        scene.add(hemiLight);
+        scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.85));
 
         const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.25);
         dirLight.position.set(45, 75, 35);
@@ -1450,18 +1317,15 @@
         });
       } catch (err) {
         console.error('3D Initialization Error:', err);
-        showToast('⚠️ 그래픽 초기화 중 오류가 발생했습니다.');
+        showToast('⚠️ 그래픽 초기화 중 오류가 발생했습니다. 브라우저 WebGL 설정을 확인해주세요.');
       }
     }
 
     function buildOceanAndGrid() {
-      const seaGeo = new THREE.PlaneGeometry(340, 340, 1, 1);
-      const seaMat = new THREE.MeshStandardMaterial({
-        color: 0x06192e,
-        roughness: 0.3,
-        metalness: 0.6
-      });
-      const sea = new THREE.Mesh(seaGeo, seaMat);
+      const sea = new THREE.Mesh(
+        new THREE.PlaneGeometry(340, 340, 1, 1),
+        new THREE.MeshStandardMaterial({ color: 0x06192e, roughness: 0.3, metalness: 0.6 })
+      );
       sea.rotation.x = -Math.PI / 2;
       sea.position.y = -0.05;
       scene.add(sea);
@@ -1474,8 +1338,7 @@
     }
 
     function buildPeninsulaTerrain() {
-      const segX = 128;
-      const segZ = 160;
+      const segX = 128, segZ = 160;
       const geo = new THREE.PlaneGeometry(104, 132, segX, segZ);
       geo.rotateX(-Math.PI / 2);
 
@@ -1489,19 +1352,13 @@
         const h = getTerrainHeight(x, z);
         pos.setY(i, h);
 
-        if (h <= 0.05) {
-          color.setHex(0x09243d);
-        } else if (z < -46.5) {
-          color.setHex(0x1e2530);
-        } else if (h < 0.9) {
-          color.setHex(0x2f523a);
-        } else if (h < 2.3) {
-          color.setHex(0x25442e);
-        } else if (h < 4.2) {
-          color.setHex(0x434f42);
-        } else {
-          color.setHex(0x828d96);
-        }
+        if (h <= 0.05) color.setHex(0x09243d);
+        else if (z < -46.5) color.setHex(0x1e2530);
+        else if (h < 0.9) color.setHex(0x2f523a);
+        else if (h < 2.3) color.setHex(0x25442e);
+        else if (h < 4.2) color.setHex(0x434f42);
+        else color.setHex(0x828d96);
+
         colors[i * 3] = color.r;
         colors[i * 3 + 1] = color.g;
         colors[i * 3 + 2] = color.b;
@@ -1509,20 +1366,11 @@
 
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geo.computeVertexNormals();
-
-      const terrainMat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.85,
-        metalness: 0.08
-      });
-
-      const terrainMesh = new THREE.Mesh(geo, terrainMat);
-      scene.add(terrainMesh);
+      scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.08 })));
     }
 
     let dynamicFrontlineLine;
     function buildDMZAndDynamicFrontline() {
-      // Static MDL (Original 1953 Military Demarcation Line)
       const points = [];
       const steps = 32;
       for (let i = 0; i <= steps; i++) {
@@ -1533,28 +1381,19 @@
         points.push(new THREE.Vector3(x, y, z));
       }
       const curve = new THREE.CatmullRomCurve3(points);
-      const tubeGeo = new THREE.TubeGeometry(curve, 48, 0.08, 5, false);
-      const tubeMat = new THREE.MeshBasicMaterial({ color: 0x78350f, transparent: true, opacity: 0.65 });
-      scene.add(new THREE.Mesh(tubeGeo, tubeMat));
+      scene.add(new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 48, 0.08, 5, false),
+        new THREE.MeshBasicMaterial({ color: 0x78350f, transparent: true, opacity: 0.65 })
+      ));
 
-      // Dynamic Frontline Markers on West, Central, East Axes
       ['WEST', 'CENTRAL', 'EAST'].forEach(axisId => {
         const coords = getFrontlineCoords(axisId);
         const y = Math.max(0.4, getTerrainHeight(coords.x, coords.z) + 0.35);
-
         const group = new THREE.Group();
         group.position.set(coords.x, y, coords.z);
 
-        const barMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(3.4, 0.16, 0.22),
-          new THREE.MeshBasicMaterial({ color: 0xf59e0b })
-        );
-        group.add(barMesh);
-
-        const beacon = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.08, 1.1, 6),
-          new THREE.MeshBasicMaterial({ color: 0xfef08a })
-        );
+        group.add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.16, 0.22), new THREE.MeshBasicMaterial({ color: 0xf59e0b })));
+        const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.1, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
         beacon.position.y = 0.55;
         group.add(beacon);
 
@@ -1562,11 +1401,9 @@
         state.frontlineMarkers[axisId] = group;
       });
 
-      // Dynamic Line connecting the 3 frontline markers
       const dynGeo = new THREE.BufferGeometry();
       dynGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 3), 3));
-      const dynMat = new THREE.LineBasicMaterial({ color: 0xfacc15 });
-      dynamicFrontlineLine = new THREE.Line(dynGeo, dynMat);
+      dynamicFrontlineLine = new THREE.Line(dynGeo, new THREE.LineBasicMaterial({ color: 0xfacc15 }));
       scene.add(dynamicFrontlineLine);
       updateDynamicFrontlineLine();
     }
@@ -1590,20 +1427,17 @@
       attr.needsUpdate = true;
     }
 
-    // Build Real Military Bases (Corps Bunkers, Airbase Runways, Naval Piers, Missile Pads)
     function buildMilitaryBases() {
       const labelsLayer = document.getElementById('labels-layer');
-
       MILITARY_BASES.forEach(base => {
         const isROK = base.faction === 'ROK';
         const baseY = base.type === 'NAVAL' ? 0.12 : Math.max(0.55, getTerrainHeight(base.x, base.z));
         const group = new THREE.Group();
         group.position.set(base.x, baseY, base.z);
 
-        const col = isROK ? 0x0ea5e9 : 0xf43f5e;
         const padMat = new THREE.MeshStandardMaterial({
           color: 0x1e293b,
-          emissive: col,
+          emissive: isROK ? 0x0ea5e9 : 0xf43f5e,
           emissiveIntensity: 0.28,
           roughness: 0.5
         });
@@ -1613,13 +1447,10 @@
           runway.rotation.y = 0.4;
           group.add(runway);
         } else if (base.type === 'NAVAL') {
-          const pier = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.14, 0.4), padMat);
-          group.add(pier);
+          group.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.14, 0.4), padMat));
         } else {
-          const bunker = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.52, 0.25, 6), padMat);
-          group.add(bunker);
+          group.add(new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.52, 0.25, 6), padMat));
         }
-
         scene.add(group);
 
         const el = document.createElement('div');
@@ -1627,10 +1458,8 @@
         el.className = 'base-label-marker';
         el.innerHTML = `
           <span class="px-1 py-0.2 rounded text-[8px] font-mono-tech font-bold ${
-            isROK
-              ? 'bg-sky-950/80 text-sky-300 border border-sky-500/40'
-              : 'bg-rose-950/80 text-rose-300 border border-rose-500/40'
-          } opacity-80 whitespace-nowrap">
+            isROK ? 'bg-sky-950/80 text-sky-300 border border-sky-500/40' : 'bg-rose-950/80 text-rose-300 border border-rose-500/40'
+          } opacity-85 whitespace-nowrap">
             ${base.type === 'AIRBASE' ? '✈' : base.type === 'NAVAL' ? '⚓' : base.type === 'MISSILE' ? '🚀' : '⛨'} ${base.shortName}
           </span>
         `;
@@ -1640,7 +1469,6 @@
 
     function buildAllCities() {
       const labelsLayer = document.getElementById('labels-layer');
-
       const rokBlockMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45, metalness: 0.55 });
       const kpaBlockMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.5, metalness: 0.5 });
       const rokGlassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0c4a6e, emissiveIntensity: 0.45, roughness: 0.2, metalness: 0.8 });
@@ -1653,28 +1481,18 @@
         group.position.set(city.x, baseH, city.z);
 
         const isROK = city.faction === 'ROK';
-        const mainColor = isROK ? 0x38bdf8 : 0xf43f5e;
-
         const ringGeo = new THREE.RingGeometry(city.scale * 1.15, city.scale * 1.32, 28);
         ringGeo.rotateX(-Math.PI / 2);
-        const ringMat = new THREE.MeshBasicMaterial({
-          color: mainColor,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.75
-        });
-        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        const ringMesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
+          color: isROK ? 0x38bdf8 : 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.75
+        }));
         ringMesh.position.y = 0.08;
         group.add(ringMesh);
 
-        const domeGeo = new THREE.SphereGeometry(city.scale * 1.35, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
-        const domeMat = new THREE.MeshBasicMaterial({
-          color: isROK ? 0x22d3ee : 0xfb7185,
-          transparent: true,
-          opacity: 0.13,
-          wireframe: true
-        });
-        const domeMesh = new THREE.Mesh(domeGeo, domeMat);
+        const domeMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(city.scale * 1.35, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+          new THREE.MeshBasicMaterial({ color: isROK ? 0x22d3ee : 0xfb7185, transparent: true, opacity: 0.13, wireframe: true })
+        );
         group.add(domeMesh);
 
         const buildings = [];
@@ -1691,8 +1509,7 @@
           const bd = (0.16 + hash2D(i, 7) * 0.22) * Math.sqrt(city.scale);
           const bh = (0.35 + Math.pow(1 - dist / (city.scale * 1.2), 1.4) * 1.35 * hash2D(i, 9)) * city.scale;
 
-          const bGeo = new THREE.BoxGeometry(bw, bh, bd);
-          const bMesh = new THREE.Mesh(bGeo, i % 3 === 0 ? glassMat : blockMat);
+          const bMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), i % 3 === 0 ? glassMat : blockMat);
           bMesh.position.set(bx, bh / 2, bz);
           bMesh.userData.origHeight = bh;
           bMesh.userData.isDamaged = false;
@@ -1701,10 +1518,7 @@
         }
 
         if (city.landmark === 'SEOUL') {
-          const river = new THREE.Mesh(
-            new THREE.BoxGeometry(city.scale * 2.6, 0.06, 0.42),
-            new THREE.MeshBasicMaterial({ color: 0x0284c7 })
-          );
+          const river = new THREE.Mesh(new THREE.BoxGeometry(city.scale * 2.6, 0.06, 0.42), new THREE.MeshBasicMaterial({ color: 0x0284c7 }));
           river.position.set(0, 0.05, 0.15);
           river.rotation.y = 0.18;
           group.add(river);
@@ -1725,10 +1539,7 @@
           namsan.position.set(-0.35, 0.95, -0.35);
           group.add(namsan);
         } else if (city.landmark === 'PYONGYANG') {
-          const river = new THREE.Mesh(
-            new THREE.BoxGeometry(city.scale * 2.4, 0.06, 0.38),
-            new THREE.MeshBasicMaterial({ color: 0x0369a1 })
-          );
+          const river = new THREE.Mesh(new THREE.BoxGeometry(city.scale * 2.4, 0.06, 0.38), new THREE.MeshBasicMaterial({ color: 0x0369a1 }));
           river.rotation.y = -0.35;
           river.position.y = 0.05;
           group.add(river);
@@ -1759,8 +1570,7 @@
           }
         }
 
-        const hitGeo = new THREE.CylinderGeometry(city.scale * 1.45, city.scale * 1.45, 2.8, 12);
-        const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+        const hitMesh = new THREE.Mesh(new THREE.CylinderGeometry(city.scale * 1.45, city.scale * 1.45, 2.8, 12), hitMat);
         hitMesh.position.y = 1.2;
         hitMesh.userData.cityId = city.id;
         group.add(hitMesh);
@@ -1768,21 +1578,12 @@
 
         scene.add(group);
         cityGroups[city.id] = { group, ringMesh, domeMesh, buildings };
-
-        state.cities[city.id] = {
-          ...city,
-          hp: city.maxHp,
-          adAmmo: city.adMax,
-          destroyed: false
-        };
+        state.cities[city.id] = { ...city, hp: city.maxHp, adAmmo: city.adMax, destroyed: false };
 
         const badge = document.createElement('div');
         badge.id = `label-${city.id}`;
         badge.className = 'city-label-marker';
-        badge.onclick = (e) => {
-          e.stopPropagation();
-          selectCity(city.id);
-        };
+        badge.onclick = (e) => { e.stopPropagation(); selectCity(city.id); };
         labelsLayer.appendChild(badge);
         updateCityLabelDOM(city.id);
       });
@@ -1795,7 +1596,6 @@
         { faction: 'KPA', baseId: 'kpa_wonsan_nav', name: '인민군 동해함대', x: 7.5, z: -14.5, rot: 2.8 },
         { faction: 'KPA', baseId: 'kpa_nampo_nav', name: '인민군 서해함대', x: -19.5, z: -11.5, rot: 2.6 }
       ];
-
       const hullGeo = new THREE.BoxGeometry(0.45, 0.22, 1.55);
       const bridgeGeo = new THREE.BoxGeometry(0.3, 0.26, 0.45);
       const wakeGeo = new THREE.RingGeometry(0.85, 0.96, 16);
@@ -1803,42 +1603,23 @@
 
       fleetSpecs.forEach((f, idx) => {
         const shipGroup = new THREE.Group();
-        const hullMat = new THREE.MeshStandardMaterial({
-          color: f.faction === 'ROK' ? 0x64748b : 0x57534e,
-          metalness: 0.7,
-          roughness: 0.35
-        });
+        const hullMat = new THREE.MeshStandardMaterial({ color: f.faction === 'ROK' ? 0x64748b : 0x57534e, metalness: 0.7, roughness: 0.35 });
         const hull = new THREE.Mesh(hullGeo, hullMat);
         hull.position.y = 0.11;
         shipGroup.add(hull);
-
         const bridge = new THREE.Mesh(bridgeGeo, hullMat);
         bridge.position.set(0, 0.3, -0.1);
         shipGroup.add(bridge);
-
-        const wake = new THREE.Mesh(
-          wakeGeo,
-          new THREE.MeshBasicMaterial({
-            color: f.faction === 'ROK' ? 0x38bdf8 : 0xf43f5e,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.55
-          })
-        );
+        const wake = new THREE.Mesh(wakeGeo, new THREE.MeshBasicMaterial({
+          color: f.faction === 'ROK' ? 0x38bdf8 : 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.55
+        }));
         wake.position.y = 0.04;
         shipGroup.add(wake);
 
         shipGroup.position.set(f.x, 0, f.z);
         shipGroup.rotation.y = f.rot;
         scene.add(shipGroup);
-
-        state.navalUnits.push({
-          ...f,
-          mesh: shipGroup,
-          baseX: f.x,
-          baseZ: f.z,
-          phase: idx * 1.7
-        });
+        state.navalUnits.push({ ...f, mesh: shipGroup, baseX: f.x, baseZ: f.z, phase: idx * 1.7 });
       });
     }
 
@@ -1846,20 +1627,10 @@
       targetReticle = new THREE.Group();
       const outerGeo = new THREE.RingGeometry(2.6, 2.95, 28);
       outerGeo.rotateX(-Math.PI / 2);
-      const outer = new THREE.Mesh(
-        outerGeo,
-        new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
-      );
-      targetReticle.add(outer);
-
+      targetReticle.add(new THREE.Mesh(outerGeo, new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })));
       const innerGeo = new THREE.RingGeometry(1.6, 1.75, 4);
       innerGeo.rotateX(-Math.PI / 2);
-      const inner = new THREE.Mesh(
-        innerGeo,
-        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
-      );
-      targetReticle.add(inner);
-
+      targetReticle.add(new THREE.Mesh(innerGeo, new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })));
       scene.add(targetReticle);
       moveTargetReticle('kaesong');
     }
@@ -1874,40 +1645,83 @@
     }
 
     // =========================================================================
-    // 7. REAL BASE ORIGIN RESOLUTION & COMBINED-ARMS 3D DEPLOYMENT
+    // 7. REAL BASE DEPLOYMENT, COUNTER-BATTERY RADAR & 3D COMBAT VFX
     // =========================================================================
     function getRealUnitOrigin(attackerFaction, unitType, targetCity) {
       const axis = targetCity ? targetCity.axis : 'WEST';
-
       if (unitType === 'JET') {
         const airbases = MILITARY_BASES.filter(b => b.faction === attackerFaction && b.type === 'AIRBASE');
         const chosen = airbases.find(b => b.axis === axis) || airbases[Math.floor(Math.random() * airbases.length)];
-        const y = Math.max(0.8, getTerrainHeight(chosen.x, chosen.z)) + 0.5;
-        return { pos: new THREE.Vector3(chosen.x, y, chosen.z), baseName: chosen.name };
+        return { pos: new THREE.Vector3(chosen.x, Math.max(0.8, getTerrainHeight(chosen.x, chosen.z)) + 0.5, chosen.z), baseName: chosen.name };
       }
-
       if (unitType === 'TANK' || unitType === 'ARTILLERY') {
         const corps = MILITARY_BASES.filter(b => b.faction === attackerFaction && b.type === 'CORPS');
         const chosen = corps.find(b => b.axis === axis) || corps[0];
-        const y = Math.max(0.7, getTerrainHeight(chosen.x, chosen.z)) + 0.2;
-        return { pos: new THREE.Vector3(chosen.x, y, chosen.z), baseName: chosen.name };
+        return { pos: new THREE.Vector3(chosen.x, Math.max(0.7, getTerrainHeight(chosen.x, chosen.z)) + 0.2, chosen.z), baseName: chosen.name };
       }
-
       if (unitType === 'NAVY' || unitType === 'SUB') {
         const isWest = targetCity && targetCity.x < -3.5;
         const fleets = state.navalUnits.filter(n => n.faction === attackerFaction);
         const chosen = fleets.find(f => (isWest ? f.x < 0 : f.x >= 0)) || fleets[0];
         const baseObj = MILITARY_BASES.find(b => b.id === chosen.baseId);
-        return {
-          pos: new THREE.Vector3(chosen.mesh.position.x, 0.35, chosen.mesh.position.z),
-          baseName: baseObj ? baseObj.name : chosen.name
-        };
+        return { pos: new THREE.Vector3(chosen.mesh.position.x, 0.35, chosen.mesh.position.z), baseName: baseObj ? baseObj.name : chosen.name };
+      }
+      const mBase = MILITARY_BASES.find(b => b.faction === attackerFaction && b.type === 'MISSILE');
+      return { pos: new THREE.Vector3(mBase.x, Math.max(0.8, getTerrainHeight(mBase.x, mBase.z)) + 0.4, mBase.z), baseName: mBase.name };
+    }
+
+    // Automatic Counter-Battery Radar (TPQ-74K / 아서-K) Fire when Artillery Fires!
+    function triggerCounterBatteryRadar(firingFaction, firingOriginPos, targetCity) {
+      const defenderFaction = firingFaction === 'ROK' ? 'KPA' : 'ROK';
+      const radarName = defenderFaction === 'ROK' ? 'TPQ-74K/아서-K 대포병레이더' : '적 대포병레이더';
+      const counterWpn = WEAPONS_DB[defenderFaction].find(w => w.unitType === 'ARTILLERY');
+      if (!counterWpn) return;
+
+      const defOrigin = getRealUnitOrigin(defenderFaction, 'ARTILLERY', targetCity);
+      const projMat = defenderFaction === 'ROK' ? SHARED.rokProjMat : SHARED.kpaProjMat;
+
+      for (let i = 0; i < 3; i++) {
+        if (state.projectiles.length > 68) break;
+        const mesh = new THREE.Mesh(SHARED.sphereProjGeo, projMat);
+        mesh.position.copy(defOrigin.pos);
+        mesh.visible = false;
+        scene.add(mesh);
+
+        const trailGeo = new THREE.BufferGeometry();
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
+        const trailMat = new THREE.LineBasicMaterial({ color: defenderFaction === 'ROK' ? 0x38bdf8 : 0xfb7185, transparent: true, opacity: 0.7 });
+        const trailLine = new THREE.Line(trailGeo, trailMat);
+        trailLine.visible = false;
+        scene.add(trailLine);
+
+        state.projectiles.push({
+          id: Math.random().toString(36).slice(2),
+          attackerFaction: defenderFaction,
+          targetCityId: null, // Counter-battery hits launch origin!
+          weapon: { ...counterWpn, damage: 60, salvo: 3, yieldScale: 0.75 },
+          baseName: defOrigin.baseName,
+          isNuclear: false,
+          isStrategicHighThreat: false,
+          start: defOrigin.pos.clone(),
+          end: new THREE.Vector3(
+            firingOriginPos.x + (Math.random() - 0.5) * 1.1,
+            firingOriginPos.y,
+            firingOriginPos.z + (Math.random() - 0.5) * 1.1
+          ),
+          arcHeight: 6.5,
+          progress: -i * 0.14,
+          speed: 0.75,
+          mesh, trailLine, trailGeo, trailMat,
+          trailHistory: [],
+          interceptChecked: true
+        });
       }
 
-      // Strategic Missile Base
-      const mBase = MILITARY_BASES.find(b => b.faction === attackerFaction && b.type === 'MISSILE');
-      const y = Math.max(0.8, getTerrainHeight(mBase.x, mBase.z)) + 0.4;
-      return { pos: new THREE.Vector3(mBase.x, y, mBase.z), baseName: mBase.name };
+      // Counter-battery suppresses enemy artillery push slightly
+      if (targetCity && targetCity.axis) {
+        shiftFrontline(targetCity.axis, defenderFaction === 'ROK' ? 0.025 : -0.025);
+      }
+      addCombatLog(`🎯 [${radarName}] 원점 포착 — ${defOrigin.baseName} 자동 대화력전 사격!`, defenderFaction === state.playerFaction ? 'GOOD' : 'WARN');
     }
 
     function spawnFighterSquadron(attackerFaction, targetCityId, weapon) {
@@ -1921,51 +1735,30 @@
       const dir = new THREE.Vector3().subVectors(destPos, originPos).normalize();
       const right = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
 
-      const offsets = [
-        { side: 0, back: 0 },
-        { side: -1.1, back: -0.9 },
-        { side: 1.1, back: -0.9 },
-        { side: -2.0, back: -1.8 }
-      ];
-
+      const offsets = [{ side: 0 }, { side: -1.1 }, { side: 1.1 }, { side: -2.0 }];
       const jets = offsets.map(o => {
         const jetMesh = createFighterJetMesh(attackerFaction);
         jetMesh.position.copy(originPos);
         scene.add(jetMesh);
-        return { mesh: jetMesh, side: o.side, back: o.back };
+        return { mesh: jetMesh, side: o.side };
       });
 
       state.jetSquadrons.push({
-        attackerFaction,
-        targetCityId,
-        weapon,
-        baseName: originInfo.baseName,
-        start: originPos.clone(),
-        overTarget: destPos,
-        rightVec: right,
-        jets,
-        progress: 0,
-        speed: 0.42,
-        bombsDropped: false
+        attackerFaction, targetCityId, weapon, baseName: originInfo.baseName,
+        start: originPos.clone(), overTarget: destPos, rightVec: right,
+        jets, progress: 0, speed: 0.42, bombsDropped: false
       });
 
       addCombatLog(`[출격] ${originInfo.baseName}에서 ${weapon.name} 편대 이륙 -> ${target.name}`, attackerFaction === state.playerFaction ? 'INFO' : 'WARN');
     }
 
-    // Active 3D Frontline Ground Battle at the Dynamic Frontline on that Axis!
-    function spawnGroundSkirmish(axisId, attackerFaction = null, targetCityId = null, weapon = null) {
+    function spawnGroundSkirmish(axisId) {
       if (state.groundSkirmishes.length >= 3) return;
       const axis = state.frontlines[axisId];
       if (!axis) return;
 
       const frontCoords = getFrontlineCoords(axisId);
-      const frontCenter = new THREE.Vector3(
-        frontCoords.x,
-        Math.max(0.6, getTerrainHeight(frontCoords.x, frontCoords.z)),
-        frontCoords.z
-      );
-
-      // ROK faces North (-Z), KPA faces South (+Z) along the active frontline
+      const frontCenter = new THREE.Vector3(frontCoords.x, Math.max(0.6, getTerrainHeight(frontCoords.x, frontCoords.z)), frontCoords.z);
       const rokBase = new THREE.Vector3(frontCenter.x + 0.15, frontCenter.y, frontCenter.z + 1.25);
       const kpaBase = new THREE.Vector3(frontCenter.x - 0.15, frontCenter.y, frontCenter.z - 1.25);
 
@@ -1979,7 +1772,7 @@
         mesh.position.copy(p);
         mesh.lookAt(kpaBase.x + rightVec.x * off, p.y, kpaBase.z + rightVec.z * off);
         scene.add(mesh);
-        return { mesh, hp: 100, alive: true, offset: off };
+        return { mesh, hp: 100, alive: true };
       });
 
       const kpaTanks = [-1.1, -0.35, 0.35, 1.1].map(off => {
@@ -1989,32 +1782,19 @@
         mesh.position.copy(p);
         mesh.lookAt(rokBase.x + rightVec.x * off, p.y, rokBase.z + rightVec.z * off);
         scene.add(mesh);
-        return { mesh, hp: 100, alive: true, offset: off };
+        return { mesh, hp: 100, alive: true };
       });
 
-      state.groundSkirmishes.push({
-        axis,
-        attackerFaction,
-        targetCityId,
-        weapon,
-        rokTanks,
-        kpaTanks,
-        fireTimer: 0.25,
-        age: 0,
-        maxAge: 6.5
-      });
+      state.groundSkirmishes.push({ rokTanks, kpaTanks, fireTimer: 0.25, age: 0, maxAge: 6.5 });
     }
 
-    // Tanks deploy from their real Corps Base, advance to the active Frontline / Frontline City, and push the front!
     function spawnTankColumn(attackerFaction, targetCityId, weapon) {
       const target = state.cities[targetCityId];
       if (!target) return;
-
       const originInfo = getRealUnitOrigin(attackerFaction, 'TANK', target);
       const startPos = originInfo.pos;
 
-      // Trigger active tank-vs-tank skirmish at the current frontline on this axis
-      spawnGroundSkirmish(target.axis, attackerFaction, targetCityId, weapon);
+      spawnGroundSkirmish(target.axis);
 
       const fullDir = new THREE.Vector3(target.x - startPos.x, 0, target.z - startPos.z);
       const dist = fullDir.length();
@@ -2024,8 +1804,7 @@
       haltPos.y = Math.max(0.6, getTerrainHeight(haltPos.x, haltPos.z));
 
       const rightVec = new THREE.Vector3(-fullDir.z, 0, fullDir.x);
-      const tankOffsets = [-0.9, -0.3, 0.3, 0.9];
-      const tanks = tankOffsets.map(off => {
+      const tanks = [-0.9, -0.3, 0.3, 0.9].map(off => {
         const mesh = createTankMesh(attackerFaction);
         mesh.position.copy(startPos).addScaledVector(rightVec, off);
         scene.add(mesh);
@@ -2033,21 +1812,12 @@
       });
 
       state.tankColumns.push({
-        attackerFaction,
-        targetCityId,
-        weapon,
-        baseName: originInfo.baseName,
-        start: startPos,
-        halt: haltPos,
-        rightVec,
-        tanks,
-        progress: 0,
-        speed: 0.44,
-        fired: false,
-        fadeTimer: 0
+        attackerFaction, targetCityId, weapon, baseName: originInfo.baseName,
+        start: startPos, halt: haltPos, rightVec, tanks,
+        progress: 0, speed: 0.44, fired: false, fadeTimer: 0
       });
 
-      addCombatLog(`[기갑출동] ${originInfo.baseName}에서 ${weapon.name} 기갑부대 진격 개시 -> ${target.name}`, attackerFaction === state.playerFaction ? 'INFO' : 'WARN');
+      addCombatLog(`[기갑출동] ${originInfo.baseName}에서 ${weapon.name} 출동 -> ${target.name}`, attackerFaction === state.playerFaction ? 'INFO' : 'WARN');
     }
 
     function launchStrike(attackerFaction, targetCityId, weapon) {
@@ -2055,10 +1825,7 @@
       if (!target) return;
 
       audio.playLaunch(weapon.category);
-
-      if (attackerFaction === state.playerFaction) {
-        state.stats.strikesLaunched++;
-      }
+      if (attackerFaction === state.playerFaction) state.stats.strikesLaunched++;
 
       if (attackerFaction === state.enemyFaction && weapon.isStrategicHighThreat) {
         triggerThreatAlert(target, weapon);
@@ -2068,7 +1835,6 @@
         spawnFighterSquadron(attackerFaction, targetCityId, weapon);
         return;
       }
-
       if (weapon.unitType === 'TANK') {
         spawnTankColumn(attackerFaction, targetCityId, weapon);
         return;
@@ -2081,15 +1847,10 @@
       const isGround = weapon.category === 'GROUND';
 
       const projGeo = isNuclear ? SHARED.nuclearProjGeo : SHARED.sphereProjGeo;
-      const projMat = isNuclear
-        ? SHARED.nuclearMat
-        : attackerFaction === 'ROK'
-        ? SHARED.rokProjMat
-        : SHARED.kpaProjMat;
+      const projMat = isNuclear ? SHARED.nuclearMat : attackerFaction === 'ROK' ? SHARED.rokProjMat : SHARED.kpaProjMat;
 
       for (let i = 0; i < weapon.salvo; i++) {
-        if (state.projectiles.length > 65) break;
-
+        if (state.projectiles.length > 68) break;
         const delay = i * 0.16;
         const spread = weapon.salvo > 1 ? 0.65 * target.scale : 0.12;
         const destX = target.x + (Math.random() - 0.5) * spread;
@@ -2102,40 +1863,27 @@
         scene.add(mesh);
 
         const trailGeo = new THREE.BufferGeometry();
-        const trailPositions = new Float32Array(20 * 3);
-        trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(20 * 3), 3));
         const trailMat = new THREE.LineBasicMaterial({
           color: isNuclear ? 0xfacc15 : attackerFaction === 'ROK' ? 0x7dd3fc : 0xfda4af,
-          transparent: true,
-          opacity: 0.78
+          transparent: true, opacity: 0.78
         });
         const trailLine = new THREE.Line(trailGeo, trailMat);
         trailLine.visible = false;
         scene.add(trailLine);
 
-        const arcHeight = isGround
-          ? 6 + Math.random() * 3.5
-          : isNuclear
-          ? 22
-          : 14 + Math.random() * 5;
+        const arcHeight = isGround ? 6 + Math.random() * 3.5 : isNuclear ? 22 : 14 + Math.random() * 5;
 
         state.projectiles.push({
           id: Math.random().toString(36).slice(2),
-          attackerFaction,
-          targetCityId,
-          weapon,
-          baseName: originInfo.baseName,
-          isNuclear,
-          isStrategicHighThreat: Boolean(weapon.isStrategicHighThreat),
+          attackerFaction, targetCityId, weapon, baseName: originInfo.baseName,
+          isNuclear, isStrategicHighThreat: Boolean(weapon.isStrategicHighThreat),
           start: originPos.clone(),
           end: new THREE.Vector3(destX, targetBaseY + 0.15, destZ),
           arcHeight,
           progress: -delay,
           speed: weapon.speed * (0.94 + Math.random() * 0.12),
-          mesh,
-          trailLine,
-          trailGeo,
-          trailMat,
+          mesh, trailLine, trailGeo, trailMat,
           trailHistory: [],
           interceptChecked: false
         });
@@ -2143,28 +1891,26 @@
 
       if (weapon.unitType === 'ARTILLERY') {
         spawnGroundSkirmish(target.axis);
+        if (Math.random() < 0.72) {
+          setTimeout(() => triggerCounterBatteryRadar(attackerFaction, originPos, target), 750);
+        }
       }
       addCombatLog(`[발진] ${originInfo.baseName}에서 ${weapon.name} 사격 -> ${target.name}`, attackerFaction === state.playerFaction ? 'INFO' : 'WARN');
     }
 
     function triggerThreatAlert(targetCity, weapon) {
       audio.playNuclearKlaxon();
-      state.activeThreatWarning = {
-        targetCityId: targetCity.id,
-        weaponName: weapon.name,
-        isNuclear: Boolean(weapon.isNuclear)
-      };
+      state.activeThreatWarning = { targetCityId: targetCity.id, weaponName: weapon.name, isNuclear: Boolean(weapon.isNuclear) };
 
       const banner = document.getElementById('nuclear-alert-banner');
       const title = document.getElementById('nuclear-alert-title');
       const sub = document.getElementById('nuclear-alert-sub');
       const btn = document.getElementById('btn-emergency-intercept');
 
-      const adName = state.playerFaction === 'ROK' ? '성주·수도권 사드(THAAD)/L-SAM' : '평양 방공 사령부 번개-6호';
+      const adName = state.playerFaction === 'ROK' ? '사드(THAAD)/L-SAM' : '번개-6호';
       title.textContent = `🚨 경보: 적 ${weapon.name} 발사 탐지! (표적: ${targetCity.name})`;
-      sub.textContent = `충돌 임박! [${adName} 긴급 요격] 버튼을 눌러 고고도 공중 폭파하십시오! (단축키: Space)`;
-      btn.textContent = `🛡️ ${state.playerFaction === 'ROK' ? '사드/L-SAM' : '번개-6호'} 긴급 요격`;
-
+      sub.textContent = `충돌 임박! 지금 즉시 [${adName} 긴급 요격] 버튼을 눌러 고고도 공중 폭파하십시오!`;
+      btn.textContent = `🛡️ ${adName} 긴급 요격 (SPACE)`;
       banner.classList.remove('hidden');
     }
 
@@ -2178,18 +1924,16 @@
       const banner = document.getElementById('intercept-success-banner');
       const title = document.getElementById('intercept-success-title');
       const sub = document.getElementById('intercept-success-sub');
-      const adName = state.playerFaction === 'ROK' ? '사드(THAAD)·L-SAM' : '번개-6호(KN-06)';
+      const adName = state.playerFaction === 'ROK' ? '사드(THAAD)·L-SAM' : '번개-6호';
 
       title.textContent = isNuclear
         ? `🛡️ 고고도 핵탄두 공중 요격 폭파 성공! (${defCityName} 상공)`
-        : `🛡️ 전략 탄도탄 공중 요격 폭파 완료! (${defCityName} 상공)`;
+        : `🛡️ 전략 탄도탄 공중 요격 폭파 성공! (${defCityName} 상공)`;
       sub.textContent = `${adName} 직격 요격으로 적 [${weaponName}] 공중 폭파 완료 · 지상 피해 0%`;
 
       banner.classList.remove('hidden');
       clearTimeout(interceptBannerTimeout);
-      interceptBannerTimeout = setTimeout(() => {
-        banner.classList.add('hidden');
-      }, 4200);
+      interceptBannerTimeout = setTimeout(() => banner.classList.add('hidden'), 4200);
     }
 
     function createAerialNuclearInterceptVFX(pos, isNuclear = true) {
@@ -2228,11 +1972,7 @@
       const fragCount = isNuclear ? 14 : 9;
       for (let i = 0; i < fragCount; i++) {
         if (state.fallingDebris.length > 45) break;
-        const dMat = new THREE.MeshBasicMaterial({
-          color: i % 2 === 0 ? 0xfb923c : 0x38bdf8,
-          transparent: true,
-          opacity: 0.95
-        });
+        const dMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfb923c : 0x38bdf8, transparent: true, opacity: 0.95 });
         const dMesh = new THREE.Mesh(SHARED.debrisGeo, dMat);
         dMesh.position.copy(pos);
         scene.add(dMesh);
@@ -2248,10 +1988,9 @@
 
     function fireEmergencyInterceptor() {
       if (!state.started || state.gameOver) return;
-
       const defWpn = Object.values(state.arsenal).find(w => w.isDefense);
       if (!defWpn || defWpn.stock <= 0) {
-        showToast('⚠️ 보유한 요격미사일 재고가 소진되었습니다! 동원령을 발령하십시오.');
+        showToast('⚠️ 보유한 요격미사일 재고가 소진되었습니다! 예비군 동원령을 발령하십시오.');
         return;
       }
 
@@ -2279,24 +2018,19 @@
       scene.add(mesh);
 
       const trailGeo = new THREE.BufferGeometry();
-      const trailPositions = new Float32Array(14 * 3);
-      trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+      trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(14 * 3), 3));
       const trailMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.9 });
       const trailLine = new THREE.Line(trailGeo, trailMat);
       scene.add(trailLine);
 
       state.interceptors.push({
-        start: startPos,
-        targetProj,
-        progress: 0,
-        speed: 2.35,
-        mesh, trailLine, trailGeo, trailMat,
-        trailHistory: []
+        start: startPos, targetProj, progress: 0, speed: 2.35,
+        mesh, trailLine, trailGeo, trailMat, trailHistory: []
       });
 
       const adName = state.playerFaction === 'ROK' ? '사드(THAAD)·L-SAM' : '번개-6호';
       audio.playLaunch('MISSILE');
-      addCombatLog(`[요격발사] ${defendedCity.name} 포대에서 ${adName} 요격탄 긴급 발사!`, 'GOOD');
+      addCombatLog(`[요격발사] ${defendedCity.name} 포대에서 ${adName} 긴급 발사!`, 'GOOD');
       showToast(`🛡️ ${adName} 요격탄 발사! 고고도 요격 유도 중...`);
     }
 
@@ -2307,30 +2041,17 @@
       const group = new THREE.Group();
       group.position.copy(pos);
 
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: isIntercept ? 0x67e8f9 : isNuclear ? 0xffffff : 0xfffbeb,
-        transparent: true,
-        opacity: 1.0
-      });
+      const coreMat = new THREE.MeshBasicMaterial({ color: isIntercept ? 0x67e8f9 : isNuclear ? 0xffffff : 0xfffbeb, transparent: true, opacity: 1.0 });
       const core = new THREE.Mesh(SHARED.expCoreGeo, coreMat);
       core.scale.setScalar(yieldScale * (isNuclear ? 1.4 : 1.0));
       group.add(core);
 
-      const flameMat = new THREE.MeshBasicMaterial({
-        color: isIntercept ? 0x06b6d4 : isNuclear ? 0xfacc15 : 0xf97316,
-        transparent: true,
-        opacity: 0.9
-      });
+      const flameMat = new THREE.MeshBasicMaterial({ color: isIntercept ? 0x06b6d4 : isNuclear ? 0xfacc15 : 0xf97316, transparent: true, opacity: 0.9 });
       const flame = new THREE.Mesh(SHARED.expFlameGeo, flameMat);
       flame.scale.setScalar(yieldScale * (isNuclear ? 1.45 : 1.0));
       group.add(flame);
 
-      const waveMat = new THREE.MeshBasicMaterial({
-        color: isIntercept ? 0xa5f3fc : isNuclear ? 0xfef08a : 0xfde047,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.92
-      });
+      const waveMat = new THREE.MeshBasicMaterial({ color: isIntercept ? 0xa5f3fc : isNuclear ? 0xfef08a : 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
       const shockwave = new THREE.Mesh(SHARED.expWaveGeo, waveMat);
       shockwave.scale.setScalar(yieldScale * (isNuclear ? 1.6 : 1.0));
       shockwave.position.y = 0.14;
@@ -2342,38 +2063,26 @@
         crater.position.set(pos.x, pos.y + 0.05, pos.z);
         scene.add(crater);
         state.craters.push(crater);
-        if (state.craters.length > 60) {
-          const oldest = state.craters.shift();
-          scene.remove(oldest);
-        }
+        if (state.craters.length > 60) scene.remove(state.craters.shift());
       }
 
       scene.add(group);
       state.explosions.push({
         group, coreMat, flameMat, waveMat,
-        age: 0,
-        maxAge: isIntercept ? 0.55 : isNuclear ? 1.85 : 0.95 + yieldScale * 0.3,
-        yieldScale
+        age: 0, maxAge: isIntercept ? 0.55 : isNuclear ? 1.85 : 0.95 + yieldScale * 0.3
       });
     }
 
     function spawnSmokePuffAt(x, y, z, scale = 1.0) {
       if (state.smokePlumes.length > 48) return;
-      const puffMat = new THREE.MeshBasicMaterial({
-        color: 0x1e293b,
-        transparent: true,
-        opacity: 0.52
-      });
+      const puffMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.52 });
       const mesh = new THREE.Mesh(SHARED.smokeGeo, puffMat);
       mesh.scale.setScalar(scale);
       mesh.position.set(x, y, z);
       scene.add(mesh);
       state.smokePlumes.push({
-        mesh, mat: puffMat,
-        age: 0,
-        maxAge: 2.2 + Math.random() * 1.1,
-        vx: (Math.random() - 0.3) * 0.28,
-        vy: 0.72 + Math.random() * 0.35
+        mesh, mat: puffMat, age: 0, maxAge: 2.2 + Math.random() * 1.1,
+        vx: (Math.random() - 0.3) * 0.28, vy: 0.72 + Math.random() * 0.35
       });
     }
 
@@ -2388,10 +2097,10 @@
     }
 
     function applyImpactDamage(city, weapon, attackerFaction) {
+      if (!city) return;
       const perWarheadDmg = weapon.damage / Math.max(1, weapon.salvo);
       city.hp = Math.max(0, city.hp - perWarheadDmg);
 
-      // Ground forces push the frontline on that axis upon winning engagements!
       if (weapon.frontPush) {
         shiftFrontline(city.axis, weapon.frontPush / Math.max(1, weapon.salvo));
       }
@@ -2414,11 +2123,9 @@
         city.destroyed = true;
         city.adAmmo = 0;
         if (cg && cg.domeMesh) cg.domeMesh.visible = false;
-        if (attackerFaction === state.playerFaction) {
-          state.stats.citiesDestroyed++;
-        }
-        // Breaking a city unlocks a major frontline advance on that axis!
-        const breakthrough = attackerFaction === 'ROK' ? 0.24 : -0.24;
+        if (attackerFaction === state.playerFaction) state.stats.citiesDestroyed++;
+
+        const breakthrough = attackerFaction === 'ROK' ? 0.25 : -0.25;
         shiftFrontline(city.axis, breakthrough, `${city.name} 돌파`);
 
         addCombatLog(`[전선돌파] ${city.name} 방어선 붕괴! 해당 축선 진격로 확보!`, 'CRITICAL');
@@ -2426,14 +2133,12 @@
       }
 
       updateCityLabelDOM(city.id);
-      if (state.selectedCityId === city.id) {
-        updateTargetPanel();
-      }
+      if (state.selectedCityId === city.id) updateTargetPanel();
       updateWarBalance();
     }
 
     // =========================================================================
-    // 8. SIMULATION LOOP & HIGH-INTELLIGENCE BIDIRECTIONAL AI COMMANDERS
+    // 8. SIMULATION LOOP & COORDINATED AI COMMANDERS
     // =========================================================================
     function updateSimulation(dt) {
       if (!state.started || state.gameOver || state.gameSpeed === 0) return;
@@ -2444,6 +2149,10 @@
       const hrs = Math.floor((state.simMinutes % 1440) / 60).toString().padStart(2, '0');
       const mins = Math.floor(state.simMinutes % 60).toString().padStart(2, '0');
       document.getElementById('sim-clock').textContent = `D+${days} ${hrs}:${mins}`;
+
+      if (state.mobilizeCooldown > 0) {
+        state.mobilizeCooldown = Math.max(0, state.mobilizeCooldown - step);
+      }
 
       const friendlyCities = Object.values(state.cities).filter(c => c.faction === state.playerFaction && !c.destroyed);
       state.cpRate = 20 + friendlyCities.length * 4;
@@ -2457,12 +2166,11 @@
         n.mesh.position.z = n.baseZ + Math.cos(elapsed * 0.35 + n.phase) * 0.9;
       }
 
-      // 1) Update 3D Fighter Jet Squadrons
+      // 1) Fighter Squadrons
       for (let i = state.jetSquadrons.length - 1; i >= 0; i--) {
         const sq = state.jetSquadrons[i];
         sq.progress += sq.speed * step;
         const t = sq.progress;
-
         let pos, lookTarget;
         if (t <= 0.5) {
           const u = t / 0.5;
@@ -2471,9 +2179,8 @@
           lookTarget = sq.overTarget;
         } else {
           const u = (t - 0.5) / 0.5;
-          const bankCurve = Math.sin(u * Math.PI) * 5.5;
           pos = new THREE.Vector3().lerpVectors(sq.overTarget, sq.start, u);
-          pos.addScaledVector(sq.rightVec, bankCurve);
+          pos.addScaledVector(sq.rightVec, Math.sin(u * Math.PI) * 5.5);
           pos.y += Math.cos(u * Math.PI * 0.5) * 2.5;
           lookTarget = sq.start;
         }
@@ -2481,9 +2188,7 @@
         sq.jets.forEach(j => {
           j.mesh.position.copy(pos).addScaledVector(sq.rightVec, j.side);
           j.mesh.lookAt(lookTarget);
-          if (t > 0.45 && t < 0.65) {
-            j.mesh.rotation.z = 0.65;
-          }
+          if (t > 0.45 && t < 0.65) j.mesh.rotation.z = 0.65;
         });
 
         if (!sq.bombsDropped && t >= 0.5) {
@@ -2492,58 +2197,41 @@
           if (targetCity) {
             const baseH = Math.max(0.6, getTerrainHeight(targetCity.x, targetCity.z));
             for (let b = 0; b < 3; b++) {
-              const hitPos = new THREE.Vector3(
-                targetCity.x + (Math.random() - 0.5) * targetCity.scale,
-                baseH + 0.15,
-                targetCity.z + (Math.random() - 0.5) * targetCity.scale
+              createExplosionVFX(
+                new THREE.Vector3(targetCity.x + (Math.random() - 0.5) * targetCity.scale, baseH + 0.15, targetCity.z + (Math.random() - 0.5) * targetCity.scale),
+                sq.weapon.yieldScale * 0.85, false
               );
-              createExplosionVFX(hitPos, sq.weapon.yieldScale * 0.85, false);
             }
             applyImpactDamage(targetCity, sq.weapon, sq.attackerFaction);
-            addCombatLog(`[공습] ${sq.weapon.name} 편대가 ${targetCity.name} 폭격 후 ${sq.baseName}으로 귀환!`, sq.attackerFaction === state.playerFaction ? 'GOOD' : 'WARN');
+            addCombatLog(`[공습] ${sq.weapon.name} 편대 ${targetCity.name} 폭격 후 ${sq.baseName} 귀환!`, sq.attackerFaction === state.playerFaction ? 'GOOD' : 'WARN');
           }
         }
-
         if (t >= 1.0) {
           sq.jets.forEach(j => scene.remove(j.mesh));
           state.jetSquadrons.splice(i, 1);
         }
       }
 
-      // 2) Update Active 3D Frontline Ground Skirmishes (ROK vs KPA Tanks Exchanging Fire & Leaving Wrecks!)
+      // 2) Active Frontline Ground Skirmishes
       for (let i = state.groundSkirmishes.length - 1; i >= 0; i--) {
         const sk = state.groundSkirmishes[i];
         sk.age += step;
         sk.fireTimer -= step;
-
         if (sk.fireTimer <= 0 && sk.age < sk.maxAge - 1.2) {
           sk.fireTimer = 0.45 + Math.random() * 0.25;
           const aliveRok = sk.rokTanks.filter(t => t.alive);
           const aliveKpa = sk.kpaTanks.filter(t => t.alive);
-
           if (aliveRok.length > 0 && aliveKpa.length > 0) {
             audio.playTankCannon();
+            const rS = aliveRok[Math.floor(Math.random() * aliveRok.length)];
+            const kT = aliveKpa[Math.floor(Math.random() * aliveKpa.length)];
+            spawnTracerRound(rS.mesh.position.clone().add(new THREE.Vector3(0, 0.28, 0)), kT.mesh.position.clone().add(new THREE.Vector3(0, 0.22, 0)), 'ROK', kT);
 
-            const rShooter = aliveRok[Math.floor(Math.random() * aliveRok.length)];
-            const kTarget = aliveKpa[Math.floor(Math.random() * aliveKpa.length)];
-            spawnTracerRound(
-              rShooter.mesh.position.clone().add(new THREE.Vector3(0, 0.28, 0)),
-              kTarget.mesh.position.clone().add(new THREE.Vector3(0, 0.22, 0)),
-              'ROK',
-              kTarget
-            );
-
-            const kShooter = aliveKpa[Math.floor(Math.random() * aliveKpa.length)];
-            const rTarget = aliveRok[Math.floor(Math.random() * aliveRok.length)];
-            spawnTracerRound(
-              kShooter.mesh.position.clone().add(new THREE.Vector3(0, 0.28, 0)),
-              rTarget.mesh.position.clone().add(new THREE.Vector3(0, 0.22, 0)),
-              'KPA',
-              rTarget
-            );
+            const kS = aliveKpa[Math.floor(Math.random() * aliveKpa.length)];
+            const rT = aliveRok[Math.floor(Math.random() * aliveRok.length)];
+            spawnTracerRound(kS.mesh.position.clone().add(new THREE.Vector3(0, 0.28, 0)), rT.mesh.position.clone().add(new THREE.Vector3(0, 0.22, 0)), 'KPA', rT);
           }
         }
-
         if (sk.age >= sk.maxAge) {
           sk.rokTanks.forEach(t => { if (t.alive) scene.remove(t.mesh); });
           sk.kpaTanks.forEach(t => { if (t.alive) scene.remove(t.mesh); });
@@ -2551,7 +2239,6 @@
         }
       }
 
-      // Update Tank Tracer Shells
       for (let i = state.tracerRounds.length - 1; i >= 0; i--) {
         const tr = state.tracerRounds[i];
         tr.progress += tr.speed * step;
@@ -2559,11 +2246,10 @@
         const cur = new THREE.Vector3().lerpVectors(tr.start, tr.end, t);
         cur.y += Math.sin(t * Math.PI) * 0.35;
         tr.mesh.position.copy(cur);
-
         if (t >= 1) {
           createExplosionVFX(tr.end, 0.42, false);
           if (tr.targetTank && tr.targetTank.alive) {
-            tr.targetTank.hp -= 45 + Math.random() * 35;
+            tr.targetTank.hp -= 48 + Math.random() * 35;
             if (tr.targetTank.hp <= 0) {
               tr.targetTank.alive = false;
               const wreckPos = tr.targetTank.mesh.position.clone();
@@ -2578,7 +2264,7 @@
         }
       }
 
-      // 3) Update Advancing 3D Armored Tank Columns from Corps Base
+      // 3) Advancing Armored Columns
       for (let i = state.tankColumns.length - 1; i >= 0; i--) {
         const col = state.tankColumns[i];
         if (col.progress < 1.0) {
@@ -2590,7 +2276,6 @@
             p.y = Math.max(0.6, getTerrainHeight(p.x, p.z));
             tk.mesh.position.copy(p);
             tk.mesh.lookAt(col.halt.x + col.rightVec.x * tk.offset, p.y, col.halt.z + col.rightVec.z * tk.offset);
-
             if (idx === 1 && col.progress > 0.55 && !tk.destroyedInAdvance) {
               tk.destroyedInAdvance = true;
               const yaw = tk.mesh.rotation.y;
@@ -2608,15 +2293,13 @@
               col.tanks.forEach(tk => {
                 if (tk.destroyedInAdvance) return;
                 createExplosionVFX(tk.mesh.position.clone().add(new THREE.Vector3(0, 0.3, 0)), 0.4, true);
-                const shellHit = new THREE.Vector3(
-                  targetCity.x + (Math.random() - 0.5) * targetCity.scale,
-                  baseH + 0.15,
-                  targetCity.z + (Math.random() - 0.5) * targetCity.scale
+                createExplosionVFX(
+                  new THREE.Vector3(targetCity.x + (Math.random() - 0.5) * targetCity.scale, baseH + 0.15, targetCity.z + (Math.random() - 0.5) * targetCity.scale),
+                  col.weapon.yieldScale * 0.85, false
                 );
-                createExplosionVFX(shellHit, col.weapon.yieldScale * 0.85, false);
               });
               applyImpactDamage(targetCity, col.weapon, col.attackerFaction);
-              addCombatLog(`[기갑돌파] ${col.baseName} 기갑여단이 ${targetCity.name} 방어선 격파 및 전선 추진!`, col.attackerFaction === state.playerFaction ? 'GOOD' : 'WARN');
+              addCombatLog(`[기갑돌파] ${col.baseName} 기갑부대가 ${targetCity.name} 방어선 격파 및 전선 추진!`, col.attackerFaction === state.playerFaction ? 'GOOD' : 'WARN');
             }
           }
           col.fadeTimer += step;
@@ -2627,21 +2310,16 @@
         }
       }
 
-      // 4) Update Player-Launched Emergency Interceptors (THAAD / L-SAM / Bongae-6)
+      // 4) Emergency Interceptors
       for (let i = state.interceptors.length - 1; i >= 0; i--) {
         const ic = state.interceptors[i];
         ic.progress += ic.speed * step;
-
         const targetIdx = state.projectiles.indexOf(ic.targetProj);
         if (targetIdx === -1) {
-          scene.remove(ic.mesh);
-          scene.remove(ic.trailLine);
-          ic.trailGeo.dispose();
-          ic.trailMat.dispose();
+          scene.remove(ic.mesh); scene.remove(ic.trailLine); ic.trailGeo.dispose(); ic.trailMat.dispose();
           state.interceptors.splice(i, 1);
           continue;
         }
-
         const tp = ic.targetProj;
         const t = Math.min(1, ic.progress);
         const curPos = new THREE.Vector3().lerpVectors(ic.start, tp.mesh.position, t);
@@ -2664,32 +2342,24 @@
           if (tp.isStrategicHighThreat || tp.isNuclear) {
             createAerialNuclearInterceptVFX(tp.mesh.position, Boolean(tp.isNuclear));
             showMidAirInterceptSuccessBanner(defCityName, tp.weapon.name, Boolean(tp.isNuclear));
-            addCombatLog(`🛡️ [고고도 요격 폭파!] ${defCityName} 상공에서 적 ${tp.weapon.name} 공중 폭파 완료!`, 'GOOD');
+            addCombatLog(`🛡️ [고고도 핵탄두 공중 요격 폭파!] ${defCityName} 상공에서 적 ${tp.weapon.name} 공중 폭파 완료!`, 'GOOD');
             showToast(`💥 고고도 요격 성공! 적 ${tp.weapon.name} 공중 폭파 완료!`);
           } else {
             audio.playIntercept(false);
             createExplosionVFX(tp.mesh.position, 1.35, true);
-            addCombatLog(`[요격성공!] ${defCityName} 상공에서 적 ${tp.weapon.name} 공중 격추!`, 'GOOD');
-            showToast(`💥 공중 요격 성공! 적 ${tp.weapon.name} 격추!`);
+            addCombatLog(`[요격성공] ${defCityName} 상공에서 적 ${tp.weapon.name} 공중 격추!`, 'GOOD');
           }
 
-          scene.remove(tp.mesh);
-          scene.remove(tp.trailLine);
-          tp.trailGeo.dispose();
-          tp.trailMat.dispose();
+          scene.remove(tp.mesh); scene.remove(tp.trailLine); tp.trailGeo.dispose(); tp.trailMat.dispose();
           state.projectiles.splice(targetIdx, 1);
 
-          scene.remove(ic.mesh);
-          scene.remove(ic.trailLine);
-          ic.trailGeo.dispose();
-          ic.trailMat.dispose();
+          scene.remove(ic.mesh); scene.remove(ic.trailLine); ic.trailGeo.dispose(); ic.trailMat.dispose();
           state.interceptors.splice(i, 1);
-
           checkActiveThreatStatus();
         }
       }
 
-      // 5) Update Ballistic / Cruise / Nuclear Projectiles
+      // 5) Ballistic / Cruise / Artillery / Nuclear Projectiles
       for (let i = state.projectiles.length - 1; i >= 0; i--) {
         const p = state.projectiles[i];
         p.progress += p.speed * step;
@@ -2719,39 +2389,32 @@
         }
         attr.needsUpdate = true;
 
-        const targetCity = state.cities[p.targetCityId];
+        const targetCity = p.targetCityId ? state.cities[p.targetCityId] : null;
         if (!p.interceptChecked && t >= 0.80 && targetCity) {
           p.interceptChecked = true;
           if (targetCity.adAmmo > 0 && !targetCity.destroyed) {
             const interceptChance = Math.max(0.08, 0.72 - p.weapon.evade);
             if (Math.random() < interceptChance) {
               targetCity.adAmmo = Math.max(0, targetCity.adAmmo - 1);
-              if (targetCity.adAmmo === 0 && cityGroups[targetCity.id]) {
-                cityGroups[targetCity.id].domeMesh.visible = false;
-              }
-              if (targetCity.faction === state.playerFaction) {
-                state.stats.intercepts++;
-              }
+              if (targetCity.adAmmo === 0 && cityGroups[targetCity.id]) cityGroups[targetCity.id].domeMesh.visible = false;
+              if (targetCity.faction === state.playerFaction) state.stats.intercepts++;
 
               if (p.isStrategicHighThreat || p.isNuclear) {
                 createAerialNuclearInterceptVFX(curPos, Boolean(p.isNuclear));
                 if (targetCity.faction === state.playerFaction) {
                   showMidAirInterceptSuccessBanner(targetCity.name, p.weapon.name, Boolean(p.isNuclear));
                 }
-                addCombatLog(`🛡️ [자동고고도요격] ${targetCity.name} 상공에서 ${p.weapon.name} 공중 폭파!`, 'GOOD');
+                addCombatLog(`🛡️ [다층방공 자동요격] ${targetCity.name} 상공에서 ${p.weapon.name} 고고도 요격 폭파!`, 'GOOD');
               } else {
                 audio.playIntercept(false);
                 createExplosionVFX(curPos, 0.85, true);
-                addCombatLog(`[자동방공] ${targetCity.name} 방공포대가 ${p.weapon.name} 탄두 요격!`, 'INFO');
+                addCombatLog(`[방공요격] ${targetCity.name} 방공포대가 ${p.weapon.name} 탄두 요격!`, 'INFO');
               }
 
               updateCityLabelDOM(targetCity.id);
               if (state.selectedCityId === targetCity.id) updateTargetPanel();
 
-              scene.remove(p.mesh);
-              scene.remove(p.trailLine);
-              p.trailGeo.dispose();
-              p.trailMat.dispose();
+              scene.remove(p.mesh); scene.remove(p.trailLine); p.trailGeo.dispose(); p.trailMat.dispose();
               state.projectiles.splice(i, 1);
               checkActiveThreatStatus();
               continue;
@@ -2764,43 +2427,31 @@
           createExplosionVFX(p.end, p.weapon.yieldScale, false, p.isNuclear);
           if (targetCity) {
             applyImpactDamage(targetCity, p.weapon, p.attackerFaction);
-            if (p.isNuclear) {
-              addCombatLog(`☢️ [핵피격] ${targetCity.name}에 전술핵탄두 직격! 치명적 피해 발생!`, 'CRITICAL');
-            }
+            if (p.isNuclear) addCombatLog(`☢️ [핵피격] ${targetCity.name}에 전술핵탄두 직격! 치명적 피해 발생!`, 'CRITICAL');
           }
-          scene.remove(p.mesh);
-          scene.remove(p.trailLine);
-          p.trailGeo.dispose();
-          p.trailMat.dispose();
+          scene.remove(p.mesh); scene.remove(p.trailLine); p.trailGeo.dispose(); p.trailMat.dispose();
           state.projectiles.splice(i, 1);
           checkActiveThreatStatus();
         }
       }
 
-      // 6) Update Aerial Nuclear Interception Plasma Shockwaves & Falling Debris
+      // 6) Aerial Nuclear Intercept VFX & Debris
       for (let i = state.aerialInterceptEffects.length - 1; i >= 0; i--) {
         const ae = state.aerialInterceptEffects[i];
         ae.age += step;
         const r = ae.age / ae.maxAge;
         if (r >= 1) {
-          scene.remove(ae.group);
-          ae.flashMat.dispose();
-          ae.plasmaMat.dispose();
-          ae.ringMat1.dispose();
-          ae.ringMat2.dispose();
+          scene.remove(ae.group); ae.flashMat.dispose(); ae.plasmaMat.dispose(); ae.ringMat1.dispose(); ae.ringMat2.dispose();
           state.aerialInterceptEffects.splice(i, 1);
           continue;
         }
         ae.flash.scale.setScalar((1 - r) * 2.6);
         ae.flashMat.opacity = Math.max(0, 1 - r * 1.6);
-
         ae.plasma.scale.setScalar(1.4 + r * 3.8);
         ae.plasmaMat.opacity = Math.max(0, 0.9 * (1 - r));
-
         const ringExpand = 1 + r * 6.5;
         ae.ring1.scale.setScalar(ringExpand);
         ae.ringMat1.opacity = Math.max(0, 0.95 * (1 - r));
-
         ae.ring2.scale.setScalar(ringExpand * 0.85);
         ae.ring2.rotation.z += step * 2.5;
         ae.ringMat2.opacity = Math.max(0, 0.9 * (1 - r));
@@ -2811,8 +2462,7 @@
         df.age += step;
         const r = df.age / df.maxAge;
         if (r >= 1) {
-          scene.remove(df.mesh);
-          df.mat.dispose();
+          scene.remove(df.mesh); df.mat.dispose();
           state.fallingDebris.splice(i, 1);
           continue;
         }
@@ -2825,16 +2475,13 @@
         df.mat.opacity = Math.max(0, 1 - r);
       }
 
-      // 7) Update Standard Explosions
+      // 7) Explosions
       for (let i = state.explosions.length - 1; i >= 0; i--) {
         const ex = state.explosions[i];
         ex.age += step;
         const ratio = ex.age / ex.maxAge;
         if (ratio >= 1) {
-          scene.remove(ex.group);
-          ex.coreMat.dispose();
-          ex.flameMat.dispose();
-          ex.waveMat.dispose();
+          scene.remove(ex.group); ex.coreMat.dispose(); ex.flameMat.dispose(); ex.waveMat.dispose();
           state.explosions.splice(i, 1);
           continue;
         }
@@ -2849,12 +2496,8 @@
       state.smokeTimer -= step;
       if (state.smokeTimer <= 0) {
         state.smokeTimer = 0.55;
-        Object.values(state.cities).forEach(c => {
-          if (c.hp < c.maxHp * 0.72) spawnSmokePuff(c);
-        });
-        state.tankWrecks.forEach(w => {
-          spawnSmokePuffAt(w.x, w.y + 0.25, w.z, 0.55);
-        });
+        Object.values(state.cities).forEach(c => { if (c.hp < c.maxHp * 0.72) spawnSmokePuff(c); });
+        state.tankWrecks.forEach(w => spawnSmokePuffAt(w.x, w.y + 0.25, w.z, 0.55));
       }
 
       for (let i = state.tankWrecks.length - 1; i >= 0; i--) {
@@ -2872,35 +2515,32 @@
         s.age += step;
         const ratio = s.age / s.maxAge;
         if (ratio >= 1) {
-          scene.remove(s.mesh);
-          s.mat.dispose();
+          scene.remove(s.mesh); s.mat.dispose();
           state.smokePlumes.splice(i, 1);
           continue;
         }
         s.mesh.position.x += s.vx * step;
         s.mesh.position.y += s.vy * step;
-        const sc = 1 + ratio * 1.8;
-        s.mesh.scale.setScalar(sc);
+        s.mesh.scale.setScalar(1 + ratio * 1.8);
         s.mat.opacity = 0.5 * (1 - ratio);
       }
 
-      // 9) Periodic Autonomous Frontline Ground Clashes on Active Frontline Axes
+      // 9) Periodic Frontline Skirmishes
       state.frontlineBattleTimer -= step;
       if (state.frontlineBattleTimer <= 0) {
         state.frontlineBattleTimer = 9.0 + Math.random() * 4.5;
         const axes = ['WEST', 'CENTRAL', 'EAST'];
-        const ax = axes[Math.floor(Math.random() * axes.length)];
-        spawnGroundSkirmish(ax);
+        spawnGroundSkirmish(axes[Math.floor(Math.random() * axes.length)]);
       }
 
-      // 10) High-Intelligence Enemy AI Commander (Always 100% Autonomous)
+      // 10) Enemy AI (100% Autonomous)
       state.aiTimer -= step;
       if (state.aiTimer <= 0) {
         state.aiTimer = Math.max(3.2, 5.2 - days * 0.25);
         runSmartEnemyAI();
       }
 
-      // 11) High-Intelligence Allied AI Commander (Scales with Player Delegation % & Doctrine)
+      // 11) Allied AI (0%~100% Delegation)
       if (state.playerAIDelegation > 0) {
         state.playerAiTimer -= step;
         if (state.playerAiTimer <= 0) {
@@ -2915,20 +2555,10 @@
 
     function spawnTracerRound(startPos, endPos, faction, targetTank = null) {
       if (state.tracerRounds.length > 36) return;
-      const mesh = new THREE.Mesh(
-        SHARED.tracerGeo,
-        faction === 'ROK' ? SHARED.rokTracerMat : SHARED.kpaTracerMat
-      );
+      const mesh = new THREE.Mesh(SHARED.tracerGeo, faction === 'ROK' ? SHARED.rokTracerMat : SHARED.kpaTracerMat);
       mesh.position.copy(startPos);
       scene.add(mesh);
-      state.tracerRounds.push({
-        start: startPos,
-        end: endPos,
-        progress: 0,
-        speed: 3.6,
-        mesh,
-        targetTank
-      });
+      state.tracerRounds.push({ start: startPos, end: endPos, progress: 0, speed: 3.6, mesh, targetTank });
     }
 
     function checkActiveThreatStatus() {
@@ -2936,34 +2566,27 @@
       const stillInbound = state.projectiles.some(
         p => p.attackerFaction === state.enemyFaction && p.isStrategicHighThreat && p.progress < 0.98
       );
-      if (!stillInbound) {
-        hideThreatAlert();
-      }
+      if (!stillInbound) hideThreatAlert();
     }
 
-    // Smart Combined-Arms AI for Allied Forces (respects Frontline Axis rules & Selected Doctrine)
     function runSmartAlliedAI() {
       const pFaction = state.playerFaction;
       const arsenalList = Object.values(state.arsenal);
       const enemyCities = Object.values(state.cities).filter(c => c.faction === state.enemyFaction && !c.destroyed);
       const friendlyCities = Object.values(state.cities).filter(c => c.faction === pFaction && !c.destroyed);
-
       if (enemyCities.length === 0 || friendlyCities.length === 0) return;
 
-      // Priority 1: Auto-intercept inbound enemy nuclear/ballistic warheads if delegation >= 30%
       if (state.activeThreatWarning && state.playerAIDelegation >= 30 && state.interceptors.length === 0) {
         fireEmergencyInterceptor();
         return;
       }
 
-      // Priority 2: Mobilize reserves when manpower or weapon stocks run low
       const lowStock = arsenalList.some(w => w.stock < w.batchUse);
-      if ((state.activeManpower < 150000 || lowStock) && state.cp >= 220 && state.reserveManpower > 0) {
+      if ((state.activeManpower < 150000 || lowStock) && state.cp >= 220 && state.reserveManpower > 0 && state.mobilizeCooldown <= 0) {
         mobilizeReserves();
         return;
       }
 
-      // Priority 3: Reinforce Air Defense on vulnerable cities
       const defenseWpn = arsenalList.find(w => w.isDefense);
       const defProb = state.aiDoctrine === 'DEFENSIVE' ? 0.65 : 0.35;
       const threatenedFriendly = friendlyCities.find(c => (c.isCapital && c.adAmmo <= 5) || c.adAmmo <= 2 || c.hp < c.maxHp * 0.45);
@@ -2976,15 +2599,12 @@
         if (cityGroups[threatenedFriendly.id]) cityGroups[threatenedFriendly.id].domeMesh.visible = true;
         updateCityLabelDOM(threatenedFriendly.id);
         renderWeaponDeck();
-        addCombatLog(`[합동AI ${state.playerAIDelegation}%] ${threatenedFriendly.name} 방공포대 긴급 보강!`, 'GOOD');
+        addCombatLog(`[합동AI ${state.playerAIDelegation}%] ${threatenedFriendly.name} 다층방공포대 긴급 보강!`, 'GOOD');
         return;
       }
 
-      // Priority 4: Combined-Arms Assault (Artillery/Air softens front -> Armor pushes frontline axis -> Strategic hits deep rear)
       const usableOffensive = arsenalList.filter(w => !w.isDefense && w.stock >= w.batchUse && state.cp >= w.cost && state.activeManpower >= w.manpower);
       if (usableOffensive.length === 0) return;
-
-      const groundAccessibleTargets = enemyCities.filter(c => canGroundAssassaultCity(pFaction, c));
 
       let chosenWpn = null;
       if (state.aiDoctrine === 'OFFENSIVE') {
@@ -2999,18 +2619,9 @@
       state.playerAiPhase = (state.playerAiPhase + 1) % 3;
       if (!chosenWpn) chosenWpn = usableOffensive[0];
 
-      let target = null;
-      if (chosenWpn.category === 'GROUND') {
-        // Must pick a target reachable by current frontline!
-        target = groundAccessibleTargets.find(c => c.id === state.selectedCityId) || groundAccessibleTargets[0];
-        if (!target) {
-          // Switch to Air/Navy/Missile if no ground target is reachable
-          chosenWpn = usableOffensive.find(w => w.category !== 'GROUND');
-          if (!chosenWpn) return;
-          target = enemyCities[0];
-        }
-      } else {
-        target = enemyCities.find(c => c.id === state.selectedCityId) || enemyCities[0];
+      let target = enemyCities.find(c => c.id === state.selectedCityId) || enemyCities[0];
+      if (chosenWpn.category === 'GROUND' && !canGroundAssassaultCity(pFaction, target)) {
+        target = getActiveFrontlineTargetOnAxis(pFaction, target.axis) || target;
       }
 
       state.cp -= chosenWpn.cost;
@@ -3020,13 +2631,11 @@
       renderWeaponDeck();
     }
 
-    // Smart Combined-Arms Enemy AI (100% Autonomous, obeys Frontline Axis rules!)
     function runSmartEnemyAI() {
       const aiFaction = state.enemyFaction;
       const aiArsenal = WEAPONS_DB[aiFaction];
       const playerCities = Object.values(state.cities).filter(c => c.faction === state.playerFaction && !c.destroyed);
       const aiCities = Object.values(state.cities).filter(c => c.faction === aiFaction && !c.destroyed);
-
       if (playerCities.length === 0 || aiCities.length === 0) return;
 
       const damagedAiCity = aiCities.find(c => (c.isCapital && c.adAmmo <= 4) || c.adAmmo <= 2 || c.hp < c.maxHp * 0.45);
@@ -3036,7 +2645,7 @@
         damagedAiCity.hp = Math.min(damagedAiCity.maxHp, damagedAiCity.hp + defenseWpn.repairHp);
         if (cityGroups[damagedAiCity.id]) cityGroups[damagedAiCity.id].domeMesh.visible = true;
         updateCityLabelDOM(damagedAiCity.id);
-        addCombatLog(`[첩보] 적군이 ${damagedAiCity.name} 방공망 및 갱도 진지를 보강했습니다.`, 'WARN');
+        addCombatLog(`[첩보] 적군이 ${damagedAiCity.name} 방공망 및 진지를 보강했습니다.`, 'WARN');
         return;
       }
 
@@ -3063,11 +2672,7 @@
           target = playerCities[Math.floor(Math.random() * playerCities.length)];
         }
       } else {
-        playerCities.sort((a, b) => {
-          const sA = (a.isCapital ? 280 : 0) + (a.isBase ? 110 : 0) + a.hp * 0.15;
-          const sB = (b.isCapital ? 280 : 0) + (b.isBase ? 110 : 0) + b.hp * 0.15;
-          return sB - sA;
-        });
+        playerCities.sort((a, b) => ((b.isCapital ? 280 : 0) + b.hp * 0.15) - ((a.isCapital ? 280 : 0) + a.hp * 0.15));
         const pool = playerCities.slice(0, Math.min(3, playerCities.length));
         target = pool[Math.floor(Math.random() * pool.length)];
       }
@@ -3087,15 +2692,13 @@
       state.enemyFaction = chosenFaction === 'ROK' ? 'KPA' : 'ROK';
 
       state.arsenal = {};
-      WEAPONS_DB[chosenFaction].forEach(w => {
-        state.arsenal[w.id] = { ...w };
-      });
+      WEAPONS_DB[chosenFaction].forEach(w => { state.arsenal[w.id] = { ...w }; });
 
       if (chosenFaction === 'ROK') {
         state.cp = 1400;
         state.activeManpower = 500000;
         state.reserveManpower = 3100000;
-        state.selectedCityId = 'kaesong'; // Start aimed at reachable frontline target Kaesong!
+        state.selectedCityId = 'kaesong';
         document.getElementById('hud-faction-badge').textContent = '대한민국 국군 사령부';
         document.getElementById('hud-faction-badge').className = 'px-2 py-0.5 rounded-lg font-black text-xs bg-sky-500/20 border border-sky-400/40 text-sky-300';
         document.getElementById('hud-ad-label').textContent = '사드/L-SAM';
@@ -3103,7 +2706,7 @@
         state.cp = 1450;
         state.activeManpower = 1280000;
         state.reserveManpower = 7620000;
-        state.selectedCityId = 'chuncheon'; // Start aimed at reachable frontline target!
+        state.selectedCityId = 'chuncheon';
         document.getElementById('hud-faction-badge').textContent = '조선인민군 최고사령부';
         document.getElementById('hud-faction-badge').className = 'px-2 py-0.5 rounded-lg font-black text-xs bg-rose-500/20 border border-rose-400/40 text-rose-300';
         document.getElementById('hud-ad-label').textContent = '번개-6호';
@@ -3118,9 +2721,10 @@
       renderCityOverviewList();
       updateTopHUD();
       updateWarBalance();
+      updateOplanPhaseBadge();
 
       spawnGroundSkirmish('WEST');
-      addCombatLog(`작전 개시: 전방 군단·비행단·함대 전투배치 완료 (전쟁은 절대 일어나서는 안 됩니다)`, 'INFO');
+      addCombatLog('작전 개시: 전쟁은 절대 일어나서는 안 됩니다 (가상 전술 시뮬레이터)', 'INFO');
     }
 
     function toggleAntiWarModal() {
@@ -3130,13 +2734,9 @@
     function setPlayerAIDelegation(val) {
       state.playerAIDelegation = parseInt(val, 10);
       document.getElementById('ai-delegation-label').textContent = `${state.playerAIDelegation}%`;
-      if (state.playerAIDelegation === 0) {
-        showToast('🎖️ 아군 AI 위임 0%: 사령관 100% 직접 지휘 모드');
-      } else if (state.playerAIDelegation === 100) {
-        showToast('🤖 아군 AI 위임 100%: 전군 합동 자동 작전 모드');
-      } else {
-        showToast(`⚙️ 아군 AI 위임 ${state.playerAIDelegation}% 설정`);
-      }
+      if (state.playerAIDelegation === 0) showToast('🎖️ 아군 AI 위임 0%: 사령관 100% 직접 지휘');
+      else if (state.playerAIDelegation === 100) showToast('🤖 아군 AI 위임 100%: 전군 합동 자동 작전');
+      else showToast(`⚙️ 아군 AI 위임 ${state.playerAIDelegation}% 설정`);
     }
 
     function setAIDoctrine(val) {
@@ -3149,13 +2749,8 @@
       const body = document.getElementById('target-details-body');
       const btn = document.getElementById('btn-target-expand');
       const isHidden = body.classList.contains('hidden');
-      if (isHidden) {
-        body.classList.remove('hidden');
-        btn.textContent = '접기 ▴';
-      } else {
-        body.classList.add('hidden');
-        btn.textContent = '상세 ▾';
-      }
+      body.classList.toggle('hidden', !isHidden);
+      btn.textContent = isHidden ? '접기 ▴' : '상세 ▾';
     }
 
     function toggleCityOverview() {
@@ -3171,13 +2766,8 @@
       const deck = document.getElementById('weapon-deck');
       const btn = document.getElementById('btn-dock-toggle');
       const isHidden = deck.classList.contains('hidden');
-      if (isHidden) {
-        deck.classList.remove('hidden');
-        btn.textContent = '무기창 접기 ▾';
-      } else {
-        deck.classList.add('hidden');
-        btn.textContent = '무기창 펼치기 ▴';
-      }
+      deck.classList.toggle('hidden', !isHidden);
+      btn.textContent = isHidden ? '무기창 접기 ▾' : '무기창 펼치기 ▴';
     }
 
     function renderAxisProgressBox() {
@@ -3208,8 +2798,7 @@
     function renderCityOverviewList() {
       const list = document.getElementById('city-overview-list');
       if (!list) return;
-      const allCities = Object.values(state.cities);
-      list.innerHTML = allCities.map(c => {
+      list.innerHTML = Object.values(state.cities).map(c => {
         const destPct = Math.min(100, Math.round((1 - c.hp / c.maxHp) * 100));
         const isROK = c.faction === 'ROK';
         const barCol = destPct >= 80 ? 'bg-rose-600' : destPct >= 40 ? 'bg-amber-500' : 'bg-emerald-500';
@@ -3275,15 +2864,16 @@
       const groundBox = document.getElementById('target-ground-status');
       if (isFriendly) {
         groundBox.className = 'text-[10px] px-2 py-1 rounded bg-sky-950/80 border border-sky-500/40 text-sky-200 font-bold';
-        groundBox.textContent = '🛡️ 아군 거점: 방공포대 배치 및 복구 가능';
+        groundBox.textContent = '🛡️ 아군 거점: 다층방공포대 배치 및 복구 가능';
       } else {
         const reachable = canGroundAssassaultCity(state.playerFaction, city);
         if (reachable) {
           groundBox.className = 'text-[10px] px-2 py-1 rounded bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-bold';
           groundBox.textContent = '✅ 전선 도달: 기갑·포병·공군·미사일 모두 타격 가능';
         } else {
+          const frontTarget = getActiveFrontlineTargetOnAxis(state.playerFaction, city.axis);
           groundBox.className = 'text-[10px] px-2 py-1 rounded bg-amber-950/80 border border-amber-500/40 text-amber-200 font-bold';
-          groundBox.textContent = '🔒 후방 종심: 전선 돌파 전까지 공군·해군·미사일만 가능';
+          groundBox.textContent = `⚠️ 축선 미돌파: 지상군 출동 시 [${frontTarget ? frontTarget.name : '전선'}] 자동 전환`;
         }
       }
     }
@@ -3294,9 +2884,7 @@
         btn.className = 'cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
       });
       const activeBtn = document.getElementById(`cat-${cat}`);
-      if (activeBtn) {
-        activeBtn.className = 'cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-600 text-white cursor-pointer';
-      }
+      if (activeBtn) activeBtn.className = 'cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-600 text-white cursor-pointer';
       renderWeaponDeck();
     }
 
@@ -3304,25 +2892,22 @@
       const deck = document.getElementById('weapon-deck');
       const arsenal = Object.values(state.arsenal);
       const target = state.cities[state.selectedCityId];
-      const filtered = state.selectedCategory === 'ALL'
-        ? arsenal
-        : arsenal.filter(w => w.category === state.selectedCategory);
+      const filtered = state.selectedCategory === 'ALL' ? arsenal : arsenal.filter(w => w.category === state.selectedCategory);
 
       deck.innerHTML = filtered.map(w => {
         const outOfStock = w.stock < w.batchUse;
-        const isGroundLocked = w.category === 'GROUND' && target && target.faction !== state.playerFaction && !canGroundAssassaultCity(state.playerFaction, target);
-        const disabled = outOfStock || isGroundLocked;
+        const willRedirect = w.category === 'GROUND' && target && target.faction !== state.playerFaction && !canGroundAssassaultCity(state.playerFaction, target);
 
         const yieldBadge = w.isDefense
           ? `방공 +${w.addAd}발`
-          : isGroundLocked
-          ? `🔒 전선돌파필요`
+          : willRedirect
+          ? `↪ 전선축선 자동전환`
           : `위력 ${w.damage} · 투입 ${w.batchUse}${w.unitName}`;
 
         const stockColor = w.stock <= w.maxStock * 0.25 ? 'text-rose-400' : 'text-emerald-300';
 
         return `
-          <button onclick="executeWeapon('${w.id}')" ${disabled ? 'disabled' : ''} class="weapon-card text-left p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 flex flex-col justify-between cursor-pointer" title="${w.desc}">
+          <button onclick="executeWeapon('${w.id}')" ${outOfStock ? 'disabled' : ''} class="weapon-card text-left p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 flex flex-col justify-between cursor-pointer" title="${w.desc}">
             <div>
               <div class="flex items-center justify-between gap-1 mb-0.5">
                 <span class="text-[9px] font-bold px-1 py-0.2 rounded bg-slate-800 text-sky-300 border border-slate-700 truncate">${w.badge}</span>
@@ -3333,7 +2918,7 @@
                 보유: ${w.stock.toLocaleString()}/${w.maxStock.toLocaleString()}${w.unitName}
               </div>
             </div>
-            <div class="pt-1 border-t border-slate-800/90 flex items-center justify-between text-[9px] font-mono-tech ${isGroundLocked ? 'text-amber-400 font-bold' : 'text-slate-300'}">
+            <div class="pt-1 border-t border-slate-800/90 flex items-center justify-between text-[9px] font-mono-tech ${willRedirect ? 'text-amber-300 font-bold' : 'text-slate-300'}">
               <span>${yieldBadge}</span>
               <span class="text-slate-400">${(w.manpower / 1000).toFixed(1)}k</span>
             </div>
@@ -3345,11 +2930,11 @@
     function executeWeapon(weaponId) {
       if (!state.started || state.gameOver) return;
       const weapon = state.arsenal[weaponId];
-      const target = state.cities[state.selectedCityId];
+      let target = state.cities[state.selectedCityId];
       if (!weapon || !target) return;
 
       if (weapon.stock < weapon.batchUse) {
-        showToast(`⚠️ ${weapon.name} 보유 수량이 소진되었습니다! 동원령으로 전시 생산을 가동하십시오.`);
+        showToast(`⚠️ ${weapon.name} 보유 수량이 소진되었습니다! 예비군 동원령을 발령하십시오.`);
         return;
       }
       if (state.cp < weapon.cost) {
@@ -3380,7 +2965,7 @@
         updateTopHUD();
         renderWeaponDeck();
         updateWarBalance();
-        addCombatLog(`[방공] ${target.name}에 ${weapon.name} 완료 (요격탄 ${target.adAmmo}발)`, 'GOOD');
+        addCombatLog(`[방공] ${target.name}에 ${weapon.name} 전개 완료 (요격탄 ${target.adAmmo}발)`, 'GOOD');
         showToast(`🛡️ ${target.name} 방공포대 배치 및 복구 완료!`);
         return;
       }
@@ -3390,9 +2975,15 @@
         return;
       }
 
+      // Realistic Doctrinal Automatic Redirection for Ground Forces
       if (weapon.category === 'GROUND' && !canGroundAssassaultCity(state.playerFaction, target)) {
-        showToast(`🔒 ${target.name}은(는) 아직 전선이 도달하지 않은 종심 도시입니다! 먼저 전방 거점을 돌파하거나 공군·해군·미사일로 타격하십시오.`);
-        return;
+        const redirected = getActiveFrontlineTargetOnAxis(state.playerFaction, target.axis);
+        if (redirected) {
+          showToast(`⚠️ 전선 축선 미돌파: 최전방 거점 [${redirected.name}] 먼저 확보 필요 — 자동 전환 기동!`);
+          addCombatLog(`[교리통제] 전선 축선 미돌파(${target.name}) -> 최전방 거점 [${redirected.name}]으로 지상군 자동 전환!`, 'WARN');
+          target = redirected;
+          selectCity(redirected.id);
+        }
       }
 
       state.cp -= weapon.cost;
@@ -3406,9 +2997,13 @@
 
     function mobilizeReserves() {
       if (!state.started || state.gameOver) return;
+      if (state.mobilizeCooldown > 0) {
+        showToast(`⏳ 예비군 동원령 재발령 대기 중입니다 (${Math.ceil(state.mobilizeCooldown)}초 남음).`);
+        return;
+      }
       const cost = 220;
       if (state.cp < cost) {
-        showToast('⚠️ 동원령 발령에 필요한 작전 자원(220 CP)이 부족합니다.');
+        showToast('⚠️ 예비군 동원령에 필요한 작전 자원(220 CP)이 부족합니다.');
         return;
       }
       if (state.reserveManpower <= 0) {
@@ -3419,11 +3014,10 @@
       state.cp -= cost;
       state.reserveManpower -= mobilized;
       state.activeManpower += mobilized;
+      state.mobilizeCooldown = 12;
 
       Object.values(state.arsenal).forEach(w => {
-        if (w.reserveGain > 0) {
-          w.stock = Math.min(w.maxStock, w.stock + w.reserveGain);
-        }
+        if (w.reserveGain > 0) w.stock = Math.min(w.maxStock, w.stock + w.reserveGain);
       });
 
       Object.values(state.cities).forEach(c => {
@@ -3437,8 +3031,8 @@
       updateTopHUD();
       updateTargetPanel();
       renderWeaponDeck();
-      addCombatLog(`[동원령] 예비군 ${(mobilized / 10000).toFixed(1)}만명 현역 편입 및 치장물자·방공요격탄 보충!`, 'GOOD');
-      showToast(`📢 동원령 발령! 현역 +${(mobilized / 10000).toFixed(1)}만명 및 치장무기·방공탄 보충`);
+      addCombatLog(`[충무계획/동원령] 예비군 ${(mobilized / 10000).toFixed(1)}만명 현역 편입 및 치장무기·방공탄 보충!`, 'GOOD');
+      showToast(`📢 예비군 동원령 발령! 현역 +${(mobilized / 10000).toFixed(1)}만명 및 치장무기 보충`);
     }
 
     function updateTopHUD() {
@@ -3447,10 +3041,13 @@
       document.getElementById('hud-active-mp').textContent = `${(state.activeManpower / 10000).toFixed(1)}만`;
       document.getElementById('hud-reserve-mp').textContent = `${(state.reserveManpower / 10000).toFixed(1)}만`;
 
-      const defWpn = Object.values(state.arsenal).find(w => w.isDefense);
-      if (defWpn) {
-        document.getElementById('hud-ad-stock').textContent = `${defWpn.stock}발`;
+      const mobBtn = document.getElementById('btn-mobilize');
+      if (mobBtn) {
+        mobBtn.textContent = state.mobilizeCooldown > 0 ? `동원대기(${Math.ceil(state.mobilizeCooldown)}s)` : '예비군 동원령';
       }
+
+      const defWpn = Object.values(state.arsenal).find(w => w.isDefense);
+      if (defWpn) document.getElementById('hud-ad-stock').textContent = `${defWpn.stock}발`;
     }
 
     function updateWarBalance() {
@@ -3503,7 +3100,6 @@
       document.getElementById('stat-intercepts').textContent = `${state.stats.intercepts}발 요격`;
       document.getElementById('stat-destroyed').textContent = `${state.stats.citiesDestroyed}개 거점`;
       document.getElementById('stat-time').textContent = document.getElementById('sim-clock').textContent;
-
       modal.classList.remove('hidden');
     }
 
@@ -3520,11 +3116,7 @@
         ? 'border-sky-400/75 bg-slate-950/85 text-sky-100'
         : 'border-rose-500/75 bg-slate-950/85 text-rose-100';
 
-      const destBadgeColor = destPct >= 75
-        ? 'text-rose-400'
-        : destPct >= 30
-        ? 'text-amber-300'
-        : 'text-emerald-400';
+      const destBadgeColor = destPct >= 75 ? 'text-rose-400' : destPct >= 30 ? 'text-amber-300' : 'text-emerald-400';
 
       el.innerHTML = `
         <div class="px-1.5 py-0.5 rounded border ${borderCol} shadow-md text-[10px] font-bold whitespace-nowrap flex flex-col gap-0.5">
@@ -3564,14 +3156,11 @@
           el.style.display = 'none';
         } else {
           el.style.display = 'block';
-          const x = (_projVec.x * widthHalf + widthHalf).toFixed(1);
-          const y = (-(_projVec.y * heightHalf) + heightHalf).toFixed(1);
-          el.style.left = `${x}px`;
-          el.style.top = `${y}px`;
+          el.style.left = `${(_projVec.x * widthHalf + widthHalf).toFixed(1)}px`;
+          el.style.top = `${(-(_projVec.y * heightHalf) + heightHalf).toFixed(1)}px`;
         }
       }
 
-      // Also update real military base badges (visible when zoomed in reasonably close)
       const showBases = camera.position.y < 68;
       for (let i = 0; i < MILITARY_BASES.length; i++) {
         const b = MILITARY_BASES[i];
@@ -3607,9 +3196,7 @@
       entry.className = `px-2 py-0.5 rounded border-l-2 ${colors[level] || colors.INFO} leading-snug`;
       entry.textContent = msg;
       logBox.prepend(entry);
-      while (logBox.children.length > 25) {
-        logBox.removeChild(logBox.lastChild);
-      }
+      while (logBox.children.length > 25) logBox.removeChild(logBox.lastChild);
     }
 
     let toastTimeout;
@@ -3619,9 +3206,7 @@
       content.textContent = text;
       box.classList.remove('opacity-0', '-translate-y-2');
       clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        box.classList.add('opacity-0', '-translate-y-2');
-      }, 2600);
+      toastTimeout = setTimeout(() => box.classList.add('opacity-0', '-translate-y-2'), 2700);
     }
 
     function focusCamera(preset) {
@@ -3685,9 +3270,7 @@
       }
 
       updateFloatingLabelsPosition();
-      if (renderer && scene && camera) {
-        renderer.render(scene, camera);
-      }
+      if (renderer && scene && camera) renderer.render(scene, camera);
     }
 
     window.onload = function () {
