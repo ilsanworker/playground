@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>딸잡동 - 일산 3D 교통단속 시뮬레이터</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0d131c;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif;color:#fff}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
+
+#hud-top{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;z-index:20;display:none;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.pill{pointer-events:auto;background:rgba(15,23,36,.76);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:9px 14px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.stat{display:flex;flex-direction:column}
+.stat span{font-size:10px;color:#94a3b8;font-weight:700}
+.stat b{font-size:16px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.stat b.accent{color:#38bdf8}
+.div-v{width:1px;height:22px;background:rgba(255,255,255,.15)}
+.top-right{display:flex;align-items:center;gap:8px;pointer-events:auto}
+#minimap{width:78px;height:78px;border-radius:16px;background:rgba(10,16,26,.84);border:1.5px solid rgba(255,255,255,.22);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.btn-mini{background:rgba(239,68,68,.9);border:none;color:#fff;font-size:12px;font-weight:800;padding:10px 13px;border-radius:14px;cursor:pointer;box-shadow:0 4px 14px rgba(239,68,68,.35)}
+.btn-mini:active{transform:scale(.95)}
+
+#toast{position:fixed;top:78px;left:50%;transform:translateX(-50%) translateY(-14px);z-index:25;background:rgba(255,255,255,.96);color:#0f172a;padding:11px 16px;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);min-width:250px;max-width:88vw;opacity:0;pointer-events:none;transition:all .22s cubic-bezier(.22,1,.36,1);border-left:5px solid #ef4444}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{border-left-color:#10b981}
+#toast .t-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:14px;margin-bottom:2px}
+#toast .t-pts{color:#ef4444;font-weight:900}
+#toast.ok .t-pts{color:#059669}
+#toast .t-body{font-size:12px;font-weight:700;color:#334155}
+#toast .t-law{font-size:10px;color:#64748b;margin-top:2px}
+
+#vf{position:fixed;inset:0;z-index:12;pointer-events:none;display:none}
+#vf.active{display:block}
+.vf-frame{position:absolute;top:16%;left:10%;right:10%;bottom:24%;border:2px solid rgba(255,255,255,.45);border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.22)}
+.vf-box{position:absolute;width:112px;height:76px;border:2.5px solid #facc15;border-radius:10px;transform:translate(-50%,-50%);display:none}
+.vf-box.ready{border-color:#22c55e;box-shadow:0 0 16px rgba(34,197,94,.55)}
+.vf-box.bad{border-color:#ef4444}
+.vf-tag{position:absolute;top:-24px;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(15,23,42,.88);color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px}
+#flash{position:fixed;inset:0;background:#fff;z-index:40;opacity:0;pointer-events:none;transition:opacity .16s}
+
+#hud-bot{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:14px;right:14px;z-index:20;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#joy-zone{width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.22);position:relative;pointer-events:auto;touch-action:none;backdrop-filter:blur(6px)}
+#joy-knob{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(0,0,0,.4);position:absolute;top:35px;left:35px;pointer-events:none}
+
+#wep-bar{pointer-events:auto;display:flex;gap:6px;background:rgba(15,23,36,.78);backdrop-filter:blur(12px);padding:6px;border-radius:18px;border:1px solid rgba(255,255,255,.15)}
+.w-slot{width:44px;height:44px;border-radius:12px;border:1.5px solid transparent;background:rgba(255,255,255,.07);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;cursor:pointer}
+.w-slot span{font-size:8px;font-weight:700;color:#cbd5e1;margin-top:1px}
+.w-slot.on{border-color:#38bdf8;background:rgba(56,189,248,.24)}
+
+.act-col{display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto}
+.act-row{display:flex;gap:9px;align-items:center}
+.btn-act{width:54px;height:54px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(15,23,36,.8);color:#fff;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.38)}
+.btn-act:active,.btn-act.active-run{transform:scale(.93);border-color:#38bdf8;background:rgba(56,189,248,.3)}
+#btn-main{width:68px;height:68px;background:linear-gradient(135deg,#0284c7,#2563eb);border:2px solid #7dd3fc;font-size:12px}
+#btn-main.cam{background:linear-gradient(135deg,#ef4444,#dc2626);border-color:#fca5a5}
+#btn-main.atk{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:#fde68a}
+#btn-ride{display:none;background:linear-gradient(135deg,#10b981,#059669);border-color:#6ee7b7}
+
+.modal{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 25%,#1e293b,#090d16);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center}
+.card{width:100%;max-width:410px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px;backdrop-filter:blur(16px);box-shadow:0 20px 50px rgba(0,0,0,.55)}
+.badge{display:inline-block;background:rgba(56,189,248,.18);color:#38bdf8;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;margin-bottom:8px}
+h1{font-size:32px;font-weight:900;letter-spacing:-1px;margin-bottom:6px}
+.sub{font-size:13px;color:#94a3b8;line-height:1.45;margin-bottom:16px}
+.rank-box{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:rgba(0,0,0,.32);padding:12px;border-radius:16px;margin-bottom:16px}
+.rank-box div span{font-size:11px;color:#94a3b8;display:block}
+.rank-box div b{font-size:19px;font-weight:900;color:#facc15}
+.btn-primary{width:100%;padding:15px;border-radius:16px;border:none;background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 10px 25px rgba(37,99,235,.45)}
+.law-list{max-height:135px;overflow-y:auto;text-align:left;background:rgba(0,0,0,.25);border-radius:12px;padding:10px;margin-bottom:14px;font-size:11px;color:#cbd5e1;line-height:1.6}
+.log-list{max-height:210px;overflow-y:auto;text-align:left;margin:12px 0;display:flex;flex-direction:column;gap:7px}
+.log-item{background:rgba(255,255,255,.07);padding:9px 12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+#talk-modal{background:rgba(0,0,0,.65);display:none}
+.talk-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.talk-btns button{padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="flash"></div>
+
+<div id="vf">
+  <div class="vf-frame"></div>
+  <div class="vf-box" id="vf-box"><div class="vf-tag" id="vf-tag">후면 번호판 탐색중</div></div>
+</div>
+
+<div id="hud-top">
+  <div class="pill">
+    <div class="stat"><span>기록 포인트</span><b class="accent" id="ui-score">0 P</b></div>
+    <div class="div-v"></div>
+    <div class="stat"><span>단속 · 제압</span><b id="ui-cnt">0 건</b></div>
+  </div>
+  <div class="top-right">
+    <canvas id="minimap" width="78" height="78"></canvas>
+    <button class="btn-mini" id="btn-end">신고종료</button>
+  </div>
+</div>
+
+<div id="toast">
+  <div class="t-head"><span id="t-title">위반 채증 완료</span><span class="t-pts" id="t-pts">+300P</span></div>
+  <div class="t-body" id="t-desc">인도(보도) 주행 위반</div>
+  <div class="t-law" id="t-law">도로교통법 제13조 제1항</div>
+</div>
+
+<div id="hud-bot">
+  <div id="joy-zone"><div id="joy-knob"></div></div>
+  <div id="wep-bar">
+    <button class="w-slot on" data-w="0">📱<span>폰단속</span></button>
+    <button class="w-slot" data-w="1">🏏<span>배트</span></button>
+    <button class="w-slot" data-w="2">🔧<span>파이프</span></button>
+    <button class="w-slot" data-w="3">🧨<span>런처</span></button>
+  </div>
+  <div class="act-col">
+    <div class="act-row">
+      <button class="btn-act" id="btn-ride">🚗<br>타기</button>
+      <button class="btn-act" id="btn-run">⚡<br>뛰기</button>
+    </div>
+    <button class="btn-act" id="btn-main">📱<br>폰들기</button>
+  </div>
+</div>
+
+<div class="modal" id="intro">
+  <div class="card">
+    <div class="badge">일산신도시 실시간 공익단속 3D</div>
+    <h1>딸잡동</h1>
+    <p class="sub">후곡마을 스쿨존 · 주엽역 그랜드백화점 · 원마운트 · 킨텍스를 산책하며 법규 위반 배달오토바이를 채증하거나 달리며 무기로 제압하세요.</p>
+    <div class="rank-box">
+      <div><span>누적 단속 포인트</span><b id="in-total">0 P</b></div>
+      <div><span>전국 공익신고자 순위</span><b id="in-rank">상위 50.0%</b></div>
+    </div>
+    <div class="law-list">
+      <b>📋 주요 단속 기준 (처벌 수위별 차등 배점)</b><br>
+      • 어린이보호구역(스쿨존) 위반: <b>+600P</b><br>
+      • 번호판 가림·훼손 / 미부착: <b>+500P</b><br>
+      • 중앙선 침범 역주행: <b>+400P</b><br>
+      • 적색 신호위반 / 보행자 보호의무 위반: <b>+350P</b><br>
+      • 인도(보도) 주행 / 버스전용차로 침범: <b>+280~300P</b><br>
+      • 정지선 위반 / 10분 이상 장기 불법주정차: <b>+240P</b><br>
+      • 안전모 미착용 / 인도 불법주정차: <b>+180P</b><br>
+      ※ 달리면서도 무기(배트·파이프·런처) 사용 가능!
+    </div>
+    <button class="btn-primary" id="btn-start">산책 및 단속 시작</button>
+  </div>
+</div>
+
+<div class="modal" id="talk-modal">
+  <div class="card">
+    <div class="badge" style="background:rgba(239,68,68,.2);color:#fca5a5">⚠️ 현장 실랑이 발생</div>
+    <h2 style="font-size:20px;margin-bottom:8px">"어이, 지금 내 오토바이 찍었어요?"</h2>
+    <p class="sub" style="margin-bottom:4px">너무 오랫동안 대놓고 촬영해 배달부가 눈치채고 다가와 사진 삭제를 요구합니다.</p>
+    <div class="talk-btns">
+      <button id="tk-law">1. "도로교통법 위반 공익신고 채증입니다." (+100P)</button>
+      <button id="tk-run">2. 말없이 뛰어서 거리 벌리기</button>
+      <button id="tk-del" style="color:#fca5a5">3. 미안하다며 사진 삭제하기 (-150P)</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="outro" style="display:none">
+  <div class="card">
+    <div class="badge" style="background:rgba(16,185,129,.2);color:#6ee7b7">안전신문고 일괄 접수 완료</div>
+    <h2 style="font-size:24px;font-weight:900">공익신고 접수 영수증</h2>
+    <p class="sub" id="out-sub">이번 산책에서 총 0건의 법규 위반을 처리했습니다.</p>
+    <div class="log-list" id="out-list"></div>
+    <button class="btn-primary" id="btn-restart">다시 산책하기</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const VIOLATIONS = {
+  SCHOOL_ZONE:   {name:'어린이보호구역(스쿨존) 위반', pts:600, law:'도로교통법 제12조 (가중처벌)'},
+  PLATE_COVER:   {name:'번호판 고의 가림·훼손', pts:500, law:'자동차관리법 제10조 제5항'},
+  NO_PLATE:      {name:'번호판 미부착 무등록 운행', pts:500, law:'자동차관리법 제48조'},
+  CENTER_LINE:   {name:'중앙선 침범 역주행', pts:400, law:'도로교통법 제13조 제3항'},
+  SIGNAL:        {name:'교차로 적색 신호위반', pts:350, law:'도로교통법 제5조'},
+  PED_PROTECT:   {name:'횡단보도 보행자 보호의무 위반', pts:350, law:'도로교통법 제27조 제1항'},
+  SIDEWALK_RUN:  {name:'인도(보도) 주행 위반', pts:300, law:'도로교통법 제13조 제1항'},
+  BUS_LANE:      {name:'버스전용차로 침범 주행', pts:280, law:'도로교통법 제15조 제3항'},
+  RECKLESS:      {name:'지정차로 위반·칼치기 난폭주행', pts:260, law:'도로교통법 제19조·제46조의3'},
+  STOP_LINE:     {name:'교차로 정지선 침범 위반', pts:240, law:'도로교통법 제25조·제5조'},
+  LONG_PARK:     {name:'10분 이상 장기 불법주정차', pts:240, law:'도로교통법 제32조 (10분 초과)'},
+  HYDRANT_PARK:  {name:'소화전·정류장 5m 이내 불법정차', pts:220, law:'도로교통법 제32조 제6호'},
+  NO_HELMET:     {name:'안전모(헬멧) 미착용 운행', pts:180, law:'도로교통법 제50조 제3항'},
+  SIDEWALK_PARK: {name:'인도(보도) 불법주정차', pts:180, law:'도로교통법 제32조 제1호'},
+  NO_SIGNAL:     {name:'방향지시등 미점등 진로변경', pts:150, law:'도로교통법 제38조 제1항'},
+  NO_LIGHT:      {name:'전조등 미점등 야간주행', pts:150, law:'도로교통법 제37조'},
+  NORMAL:        {name:'정상 법규 준수 운행', pts:-100, law:'오인 신고 감점'}
+};
+
+let totalPts = +(localStorage.getItem('dd_pts')||0);
+const updateIntroRank = ()=>{
+  document.getElementById('in-total').textContent = totalPts.toLocaleString()+' P';
+  const pct = Math.max(0.1, Math.min(99.9, 50 * Math.exp(-totalPts/4500))).toFixed(1);
+  document.getElementById('in-rank').textContent = `상위 ${pct}%`;
+};
+updateIntroRank();
+
+const state = {
+  playing:false, camUp:false, running:false, weapon:0,
+  score:0, count:0, logs:[],
+  pos:new THREE.Vector3(12.5, 1.86, 250), yaw:Math.PI, pitch:0,
+  joy:{x:0,y:0,id:null}, lookId:null, lastLook:{x:0,y:0},
+  stareTime:0, shotsSinceEvent:0,
+  vehicle:null,
+  signalTimer:0, signalGreenNS:true,
+  swingTimer:0, runBob:0, isMoving:false
+};
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8ec5fc);
+scene.fog = new THREE.FogExp2(0x9ec9f5, 0.0028);
+
+const camera = new THREE.PerspectiveCamera(64, window.innerWidth/window.innerHeight, 0.2, 380);
+scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x475569, 0.96));
+const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+dirLight.position.set(90, 150, 70);
+scene.add(dirLight);
+
+const mkBox = (w,h,d,col,x=0,y=0,z=0)=>{
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color:col}));
+  m.position.set(x,y,z); return m;
+};
+
+// 1인칭 무기/스마트폰 뷰모델 (달리기 & 휘두르기 애니메이션 지원)
+const handGroup = new THREE.Group();
+handGroup.position.set(0.32, -0.28, -0.52);
+camera.add(handGroup);
+const mPhone = mkBox(0.11,0.2,0.015,0x1e293b); mPhone.add(mkBox(0.095,0.17,0.017,0x38bdf8,0,0,0.002));
+const mBat = mkBox(0.05,0.58,0.05,0xe2e8f0,0,0.16,0); mBat.rotation.x=-0.35;
+const mPipe = mkBox(0.04,0.62,0.04,0x64748b,0,0.16,0); mPipe.rotation.x=-0.35;
+const mLauncher = mkBox(0.12,0.13,0.58,0x15803d,0,0.05,-0.1);
+const wepMeshes = [mPhone,mBat,mPipe,mLauncher];
+wepMeshes.forEach((m,i)=>{m.visible=(i===0); handGroup.add(m);});
+
+// 고해상도 캔버스 텍스처 유틸
+const txtTex = (txt, bg='#1e3a8a', fg='#ffffff', w=512, h=128)=>{
+  const cv = document.createElement('canvas'); cv.width=w; cv.height=h;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.lineWidth=6; ctx.strokeRect(4,4,w-8,h-8);
+  ctx.fillStyle=fg; ctx.font=`bold ${Math.floor(h*0.42)}px sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(txt, w/2, h/2);
+  return new THREE.CanvasTexture(cv);
+};
+
+// 한국형 6차선 중앙버스전용차로(BRT) 도로 텍스처
+const makeRoadTex = ()=>{
+  const cv = document.createElement('canvas'); cv.width=512; cv.height=512;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle='#242933'; ctx.fillRect(0,0,512,512);
+  // 아스팔트 노이즈
+  ctx.fillStyle='rgba(255,255,255,0.03)';
+  for(let i=0;i<900;i++) ctx.fillRect((i*73)%512, (i*137)%512, 2, 2);
+  // 중앙 황색 복선 (x=256)
+  ctx.fillStyle='#facc15';
+  ctx.fillRect(251,0,3,512); ctx.fillRect(257,0,3,512);
+  // 버스전용차로 청색선 (x=196, x=316)
+  ctx.fillStyle='#2563eb';
+  ctx.fillRect(194,0,4,512); ctx.fillRect(314,0,4,512);
+  // 차선 구분 백색 점선
+  ctx.fillStyle='rgba(255,255,255,0.82)';
+  for(let y=10;y<512;y+=64){
+    ctx.fillRect(132,y,3,34); ctx.fillRect(376,y,3,34);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 24);
+  return tex;
+};
+
+const CROSS_Z = [-220, 0, 220];
+const MAP_HALF = 420;
+const props = [], parkedBikes = [], aiBikes = [], aiCars = [], peds = [], projectiles = [], particles = [], trafficLights = [];
+
+// 외곽 지면 & 원경 스카이라인
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1300,1300), new THREE.MeshLambertMaterial({color:0x4b5563}));
+ground.rotation.x=-Math.PI/2; scene.add(ground);
+
+// 외곽 산능선/스카이라인 병풍
+for(let i=-5;i<=5;i++){
+  scene.add(mkBox(95, 36+Math.abs(i)*4, 24, 0x334155, i*95, 18, -460));
+  scene.add(mkBox(95, 32+Math.abs(i)*3, 24, 0x334155, i*95, 16, 460));
+}
+
+// 남북 6차선 중앙버스전용차로 도로 (폭 20m: -10~10)
+const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(20, 920), new THREE.MeshLambertMaterial({map:makeRoadTex()}));
+nsRoad.rotation.x=-Math.PI/2; nsRoad.position.y=0.01; scene.add(nsRoad);
+
+// 동서 교차로 도로 & 횡단보도 & 정지선 & 3색 신호등
+CROSS_Z.forEach(cz=>{
+  const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(920, 18), new THREE.MeshLambertMaterial({color:0x242933}));
+  ewRoad.rotation.x=-Math.PI/2; ewRoad.position.set(0,0.015,cz); scene.add(ewRoad);
+  // 중앙선
+  const yMid = new THREE.Mesh(new THREE.PlaneGeometry(920,0.35), new THREE.MeshBasicMaterial({color:0xfacc15}));
+  yMid.rotation.x=-Math.PI/2; yMid.position.set(0,0.024,cz); scene.add(yMid);
+  // 횡단보도
+  const cwMat = new THREE.MeshLambertMaterial({color:cz===220?0xfacc15:0xf8fafc});
+  for(let s=-7.5;s<=7.5;s+=2.1){
+    const c1 = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 4.2), cwMat);
+    c1.rotation.x=-Math.PI/2; c1.position.set(s,0.032,cz+11.5); scene.add(c1);
+    const c2 = c1.clone(); c2.position.z = cz-11.5; scene.add(c2);
+  }
+  // 정지선
+  const sl1 = new THREE.Mesh(new THREE.PlaneGeometry(9.2,0.55), new THREE.MeshBasicMaterial({color:0xffffff}));
+  sl1.rotation.x=-Math.PI/2; sl1.position.set(5,0.033,cz+14.6); scene.add(sl1);
+  const sl2 = sl1.clone(); sl2.position.set(-5,0.033,cz-14.6); scene.add(sl2);
+
+  // 3색 신호등 갠트리
+  const pole = mkBox(0.24, 5.8, 0.24, 0x334155, 10.6, 2.9, cz+14.2);
+  const arm = mkBox(4.2, 0.18, 0.18, 0x334155, 8.6, 5.6, cz+14.2);
+  const housing = mkBox(1.2, 0.42, 0.35, 0x0f172a, 7.2, 5.6, cz+14.4);
+  const redBulb = new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8), new THREE.MeshBasicMaterial({color:0xef4444}));
+  redBulb.position.set(6.85, 5.6, cz+14.62);
+  const grnBulb = new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8), new THREE.MeshBasicMaterial({color:0x22c55e}));
+  grnBulb.position.set(7.55, 5.6, cz+14.62);
+  scene.add(pole, arm, housing, redBulb, grnBulb);
+  trafficLights.push({redBulb, grnBulb});
+});
+
+// 후곡마을 스쿨존 붉은 포장
+const szZone = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 86), new THREE.MeshLambertMaterial({color:0x991b1b}));
+szZone.rotation.x=-Math.PI/2; szZone.position.set(0,0.018,220); scene.add(szZone);
+
+// 보도블록(인도) 및 연석
+const sideMat = new THREE.MeshLambertMaterial({color:0x94a3b8});
+const curbMat = new THREE.MeshLambertMaterial({color:0xcbd5e1});
+[[-410,-232],[-208,-12],[12,208],[232,410]].forEach(([z1,z2])=>{
+  const len = z2-z1, mid = (z1+z2)/2;
+  [-15, 15].forEach(x=>{
+    scene.add(mkBox(10, 0.32, len, 0x94a3b8, x, 0.16, mid));
+    const curbX = x<0 ? -10.15 : 10.15;
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.35,0.36,len), curbMat);
+    curb.position.set(curbX, 0.18, mid); scene.add(curb);
+  });
+});
+
+// 일산 랜드마크 건축물 & 1층 상가 간판
+const addBldg = (x,z,w,h,d,col,signTxt,signBg='#1e3a8a',shopTxt='')=>{
+  scene.add(mkBox(w,h,d,col,x,h/2,z));
+  // 창문 리본 디테일
+  for(let y=5; y<h-2; y+=5){
+    scene.add(mkBox(x<0?0.25:w+0.25, 1.4, d*0.86, 0x1e293b, x, y, z));
+  }
+  if(signTxt){
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(d*0.75,20), 3.4), new THREE.MeshBasicMaterial({map:txtTex(signTxt,signBg)}));
+    s.position.set(x + (x<0 ? w/2+0.12 : -w/2-0.12), Math.min(h-3, 13), z);
+    s.rotation.y = x<0 ? Math.PI/2 : -Math.PI/2;
+    scene.add(s);
+  }
+  if(shopTxt){
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.8), new THREE.MeshBasicMaterial({map:txtTex(shopTxt,'#0f172a','#facc15')}));
+    sh.position.set(x + (x<0 ? w/2+0.14 : -w/2-0.14), 2.6, z + 6);
+    sh.rotation.y = x<0 ? Math.PI/2 : -Math.PI/2;
+    scene.add(sh);
+  }
+};
+
+// 북쪽: 킨텍스(KINTEX) 제1·2전시장
+addBldg(-38, -320, 42, 24, 95, 0xcbd5e1, 'KINTEX 제1전시장', '#0369a1', '전시홀 A·B');
+addBldg(38, -320, 42, 24, 95, 0xbae6fd, 'KINTEX 제2전시장', '#0284c7', '컨벤션센터');
+// 원마운트 & 호수공원
+addBldg(-34, -110, 32, 22, 65, 0x38bdf8, '원마운트 ONEMOUNT', '#0284c7', '스노우·워터파크');
+addBldg(34, -110, 28, 16, 65, 0x15803d, '일산호수공원 방면', '#166534', '수변카페거리');
+// 주엽역 그랜드백화점 일산점
+addBldg(-34, 65, 34, 34, 56, 0xd6a27e, '그랜드백화점 일산점', '#7c2d12', 'GRAND DEPT.');
+addBldg(34, 65, 28, 26, 56, 0xe2e8f0, '주엽역 3호선 · 중앙로', '#ea580c', 'CU·약국·메가커피');
+// 남쪽: 후곡마을 학원가 & 아파트
+addBldg(-32, 275, 28, 22, 56, 0xfef3c7, '후곡마을 학원가 · 스쿨존', '#b91c1c', '후곡입시학원');
+addBldg(34, 275, 30, 38, 58, 0xe2e8f0, '후곡현대·건영아파트', '#334155', '101동~108동');
+
+// 파괴 가능한 가로수·가로등·소화전
+const addProp = (type, x, z)=>{
+  const g = new THREE.Group(); g.position.set(x, 0.32, z);
+  if(type==='tree'){
+    g.add(mkBox(0.45,3.2,0.45,0x78350f,0,1.6,0));
+    g.add(mkBox(2.6,2.6,2.6,0x16a34a,0,3.8,0));
+  }else if(type==='lamp'){
+    g.add(mkBox(0.22,5.5,0.22,0x475569,0,2.75,0));
+    g.add(mkBox(1.2,0.2,0.3,0xfef08a,0.5,5.4,0));
+  }else{
+    g.add(mkBox(0.45,1.0,0.45,0xdc2626,0,0.5,0));
+  }
+  scene.add(g);
+  props.push({mesh:g, x, z, broken:false});
+};
+for(let z=-360; z<=360; z+=28){
+  if(CROSS_Z.some(cz=>Math.abs(z-cz)<18)) continue;
+  addProp('tree', -11.4, z); addProp('tree', 11.4, z);
+  addProp('lamp', -10.6, z+12); addProp('hydrant', 10.6, z+12);
+}
+
+// 오토바이/자동차/보행자 생성
+const makeBikeMesh = (vType, isParked=false)=>{
+  const g = new THREE.Group();
+  g.add(mkBox(0.65, 0.65, 1.75, 0x1e293b, 0, 0.55, 0));
+  g.add(mkBox(0.58, 0.52, 0.58, 0xf8fafc, 0, 1.08, -0.52));
+  if(vType!=='NO_PLATE'){
+    const cover = (vType==='PLATE_COVER');
+    const pTxt = cover ? '고양 ██ ████' : `고양 바 ${1000+Math.floor(Math.random()*8999)}`;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.23), new THREE.MeshBasicMaterial({map:txtTex(pTxt, cover?'#dc2626':'#facc15', '#0f172a', 256, 128), side:THREE.DoubleSide}));
+    plate.position.set(0, 0.55, -0.91);
+    g.add(plate);
+  }
+  if(!isParked){
+    g.add(mkBox(0.48, 0.65, 0.35, 0x0f172a, 0, 1.15, 0.1));
+    const noHelmet = (vType==='NO_HELMET');
+    g.add(mkBox(0.32, 0.32, 0.32, noHelmet?0xfdba74:0xef4444, 0, 1.62, 0.12));
+  }
+  if(vType==='LONG_PARK'){
+    const mins = 12 + Math.floor(Math.random()*25);
+    const badge = new THREE.Mesh(new THREE.PlaneGeometry(1.3,0.45), new THREE.MeshBasicMaterial({map:txtTex(`⏱ ${mins}분 주정차`,'#dc2626','#fff'), side:THREE.DoubleSide}));
+    badge.position.set(0, 1.85, 0);
+    g.add(badge);
+  }
+  return g;
+};
+
+const PARK_TYPES = ['SIDEWALK_PARK','LONG_PARK','HYDRANT_PARK','STOP_LINE','PLATE_COVER','NO_PLATE','SCHOOL_ZONE'];
+for(let i=0;i<24;i++){
+  const side = i%2===0 ? -1 : 1;
+  const x = side * (12.2 + Math.random()*3.2);
+  let z = -340 + i*29;
+  if(CROSS_Z.some(cz=>Math.abs(z-cz)<16)) z += 18;
+  let vType = PARK_TYPES[i % PARK_TYPES.length];
+  if(Math.abs(z-220)<45) vType = 'SCHOOL_ZONE';
+  const mesh = makeBikeMesh(vType, true);
+  mesh.position.set(x, 0.32, z);
+  mesh.rotation.y = Math.random()*Math.PI*2;
+  scene.add(mesh);
+  parkedBikes.push({mesh, vType, reported:false, hp:60, dead:false, isParked:true});
+}
+
+const RUN_VIOLATIONS = ['SCHOOL_ZONE','PLATE_COVER','NO_PLATE','CENTER_LINE','SIGNAL','PED_PROTECT','SIDEWALK_RUN','BUS_LANE','RECKLESS','NO_HELMET','NO_SIGNAL','NO_LIGHT'];
+for(let i=0;i<26;i++){
+  const isNormal = (i % 5 === 0);
+  const vType = isNormal ? 'NORMAL' : RUN_VIOLATIONS[i % RUN_VIOLATIONS.length];
+  const dir = i%2===0 ? 1 : -1;
+  let laneX = dir * 5.2;
+  if(vType==='SIDEWALK_RUN') laneX = dir * 13.5;
+  else if(vType==='CENTER_LINE') laneX = -dir * 1.6;
+  else if(vType==='BUS_LANE') laneX = 2.4;
+  const z = -380 + i*30;
+  const mesh = makeBikeMesh(vType, false);
+  mesh.position.set(laneX, vType==='SIDEWALK_RUN'?0.32:0, z);
+  mesh.rotation.y = dir>0 ? 0 : Math.PI;
+  scene.add(mesh);
+  aiBikes.push({
+    mesh, vType, dir, laneX,
+    speed: (11 + Math.random()*13) * (vType==='RECKLESS'?1.35:1),
+    reported:false, hp:80, dead:false, isParked:false
+  });
+}
+
+for(let i=0;i<14;i++){
+  const dir = i%2===0 ? 1 : -1;
+  const isBus = i%4===0;
+  const g = new THREE.Group();
+  const col = isBus ? 0x2563eb : [0xf8fafc,0x334155,0x94a3b8,0xdc2626][i%4];
+  g.add(mkBox(isBus?2.5:1.9, isBus?2.9:1.4, isBus?8.5:4.3, col, 0, isBus?1.45:0.7, 0));
+  const x = isBus ? 2.4 : dir * 6.8;
+  const z = -350 + i*52;
+  g.position.set(x, 0, z);
+  g.rotation.y = dir>0 ? 0 : Math.PI;
+  scene.add(g);
+  aiCars.push({mesh:g, dir:isBus?1:dir, x, speed:isBus?12:15+Math.random()*6, isBus});
+}
+
+for(let i=0;i<28;i++){
+  const g = new THREE.Group();
+  g.add(mkBox(0.45, 0.75, 0.3, [0x38bdf8,0xf472b6,0xfacc15,0xa78bfa][i%4], 0, 1.0, 0));
+  g.add(mkBox(0.3, 0.3, 0.3, 0xfdba74, 0, 1.55, 0));
+  const side = i%2===0 ? -1 : 1;
+  const x = side * (13 + (i%3)*1.4);
+  const z = -340 + i*25;
+  g.position.set(x, 0.32, z);
+  scene.add(g);
+  peds.push({mesh:g, dir:i%2===0?1:-1, baseX:x, speed:1.6+Math.random()*0.8});
+}
+
+let toastTimer = null;
+const showToast = (title, desc, pts, law, ok=false)=>{
+  const el = document.getElementById('toast');
+  document.getElementById('t-title').textContent = title;
+  document.getElementById('t-desc').textContent = desc;
+  document.getElementById('t-pts').textContent = (pts>=0?'+':'')+pts+' P';
+  document.getElementById('t-law').textContent = law;
+  el.className = 'show' + (ok?' ok':'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.className='', 2400);
+};
+
+const spawnExplosion = (pos, color=0xf97316, count=18)=>{
+  for(let i=0;i<count;i++){
+    const m = mkBox(0.28,0.28,0.28, i%2===0?color:0x334155, pos.x, pos.y+0.8, pos.z);
+    scene.add(m);
+    particles.push({
+      mesh:m, life:0.85,
+      vel:new THREE.Vector3((Math.random()-0.5)*14, 4+Math.random()*10, (Math.random()-0.5)*14)
+    });
+  }
+};
+
+const addScore = (pts, title, desc, law, record=true)=>{
+  state.score = Math.max(0, state.score + pts);
+  if(record && pts>0){
+    state.count++;
+    state.logs.push({title:desc, pts, law});
+  }
+  document.getElementById('ui-score').textContent = state.score.toLocaleString()+' P';
+  document.getElementById('ui-cnt').textContent = state.count+' 건';
+  showToast(title, desc, pts, law, pts>0);
+};
+
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _camDir = new THREE.Vector3();
+const evaluateTarget = ()=>{
+  camera.getWorldDirection(_camDir);
+  let best = null, bestDist = 36;
+  for(const b of [...aiBikes, ...parkedBikes]){
+    if(b.dead) continue;
+    _v1.copy(b.mesh.position).add(new THREE.Vector3(0,0.8,0));
+    const dist = state.pos.distanceTo(_v1);
+    if(dist > 36 || dist < 1.2) continue;
+    _v2.copy(_v1).sub(state.pos).normalize();
+    if(_camDir.dot(_v2) < 0.86) continue;
+    const bikeFwd = new THREE.Vector3(0,0,1).applyQuaternion(b.mesh.quaternion);
+    const isRear = bikeFwd.dot(_v2) > 0.2;
+    const isShaky = state.running && !state.vehicle;
+    if(dist < bestDist){
+      bestDist = dist;
+      best = {bike:b, dist, isRear, isShaky};
+    }
+  }
+  return best;
+};
+
+const damageBike = (b, dmg)=>{
+  b.hp -= dmg;
+  spawnExplosion(b.mesh.position, 0xfacc15, 7);
+  if(b.hp <= 0 && !b.dead){
+    b.dead = true;
+    b.mesh.visible = false;
+    spawnExplosion(b.mesh.position, 0xef4444, 24);
+    const info = VIOLATIONS[b.vType] || VIOLATIONS.SIDEWALK_RUN;
+    if(b.vType === 'NORMAL'){
+      addScore(-300, '정상 차량 파손 패널티', '일반 시민의 오토바이를 파손했습니다', '재물손괴 주의', false);
+    }else{
+      addScore(info.pts + 150, '위반 오토바이 현장 제압!', `${info.name} 격파 보너스`, info.law, true);
+    }
+  }
+};
+
+// 달리면서도 제약 없이 무기 공격 가능
+const triggerMainAction = ()=>{
+  if(!state.playing) return;
+  if(state.weapon > 0){
+    state.swingTimer = 0.22;
+    if(state.weapon === 3){
+      const p = mkBox(0.24,0.24,0.45,0xef4444, state.pos.x, state.pos.y-0.1, state.pos.z);
+      camera.getWorldDirection(_camDir);
+      scene.add(p);
+      projectiles.push({mesh:p, vel:_camDir.clone().multiplyScalar(44), life:1.8});
+      return;
+    }
+    const dmg = state.weapon===1 ? 50 : 90;
+    camera.getWorldDirection(_camDir);
+    for(const b of [...aiBikes, ...parkedBikes]){
+      if(b.dead) continue;
+      const d = state.pos.distanceTo(b.mesh.position);
+      _v1.copy(b.mesh.position).sub(state.pos).normalize();
+      if(d < 5.2 && _camDir.dot(_v1) > 0.58){
+        damageBike(b, dmg);
+        return;
+      }
+    }
+    return;
+  }
+
+  if(!state.camUp){ toggleCamera(true); return; }
+  const fl = document.getElementById('flash');
+  fl.style.opacity = '0.85'; setTimeout(()=>fl.style.opacity='0', 110);
+  state.shotsSinceEvent++;
+
+  const hit = evaluateTarget();
+  if(!hit){
+    showToast('촬영 실패', '뷰파인더 중앙에 오토바이를 맞춰주세요', 0, '채증 안내', false);
+    return;
+  }
+  const {bike, dist, isRear, isShaky} = hit;
+  if(!isRear){
+    showToast('신고 반려 (전면 촬영)', '오토바이는 후면 번호판이 찍혀야 신고됩니다', 0, '안전신문고 반려 기준', false);
+    if(dist < 13 && state.shotsSinceEvent >= 30){
+      state.shotsSinceEvent = 0; state.playing = false;
+      document.getElementById('talk-modal').style.display = 'flex';
+    }
+    return;
+  }
+  if(dist > 31 || isShaky){
+    showToast('번호판 식별 불가', isShaky?'뛰면서 촬영해 번호판이 흔들렸습니다':'거리가 멀어 번호판 숫자가 흐릿합니다', 0, '화질 식별 불량', false);
+    return;
+  }
+  if(bike.reported){
+    showToast('중복 신고 건', '이미 채증이 완료된 오토바이입니다', 0, '중복 접수 제한', false);
+    return;
+  }
+  bike.reported = true;
+  let vKey = bike.vType;
+  if(bike.isParked && Math.abs(bike.mesh.position.x) >= 11.0 && vKey === 'NORMAL') vKey = 'SIDEWALK_PARK';
+  const info = VIOLATIONS[vKey] || VIOLATIONS.SIDEWALK_PARK;
+  if(vKey === 'NORMAL'){
+    addScore(-100, '오인 신고 감점', '법규를 준수하는 정상 주행 오토바이입니다', info.law, false);
+  }else{
+    addScore(info.pts, '공익신고 채증 성공!', info.name, info.law, true);
+  }
+};
+
+const toggleCamera = (on)=>{
+  state.camUp = on;
+  document.getElementById('vf').classList.toggle('active', on);
+  const btn = document.getElementById('btn-main');
+  if(state.weapon > 0){
+    btn.className = 'btn-act atk'; btn.innerHTML = '💥<br>공격';
+  }else if(on){
+    btn.className = 'btn-act cam'; btn.innerHTML = '📸<br>촬영';
+  }else{
+    btn.className = 'btn-act'; btn.innerHTML = '📱<br>폰들기';
+  }
+};
+
+document.querySelectorAll('.w-slot').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    document.querySelectorAll('.w-slot').forEach(s=>s.classList.remove('on'));
+    el.classList.add('on');
+    state.weapon = +el.dataset.w;
+    wepMeshes.forEach((m,i)=>m.visible=(i===state.weapon));
+    toggleCamera(state.weapon===0 ? state.camUp : false);
+  });
+});
+
+document.getElementById('btn-main').addEventListener('click', triggerMainAction);
+const runBtn = document.getElementById('btn-run');
+const setRun = (v)=>{ state.running = v; runBtn.classList.toggle('active-run', v); };
+runBtn.addEventListener('touchstart', e=>{e.preventDefault();setRun(true);});
+runBtn.addEventListener('touchend', ()=>setRun(false));
+runBtn.addEventListener('mousedown', ()=>setRun(true));
+window.addEventListener('mouseup', ()=>setRun(false));
+
+const rideBtn = document.getElementById('btn-ride');
+rideBtn.addEventListener('click', ()=>{
+  if(state.vehicle){
+    state.pos.x += 2.2; state.pos.y = 1.86;
+    state.vehicle = null;
+    rideBtn.innerHTML = '🚗<br>타기';
+    return;
+  }
+  const near = findNearestRide();
+  if(near){
+    state.vehicle = near;
+    rideBtn.innerHTML = '🚶<br>내리기';
+    showToast('탈것 탑승!', '차량으로 사물을 들이받으면 파괴할 수 있습니다', 0, '이동 속도 대폭 상승', true);
+  }
+});
+
+const findNearestRide = ()=>{
+  let best = null, bd = 6.0;
+  for(const c of aiCars){
+    const d = state.pos.distanceTo(c.mesh.position);
+    if(d < bd){ bd=d; best={type:c.isBus?'bus':'car', mesh:c.mesh, speed:c.isBus?28:34}; }
+  }
+  for(const b of [...aiBikes, ...parkedBikes]){
+    if(b.dead) continue;
+    const d = state.pos.distanceTo(b.mesh.position);
+    if(d < bd){ bd=d; best={type:'bike', mesh:b.mesh, speed:25}; }
+  }
+  return best;
+};
+
+const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob');
+joyZone.addEventListener('touchstart', e=>{ const t = e.changedTouches[0]; state.joy.id = t.identifier; });
+joyZone.addEventListener('touchmove', e=>{
+  for(const t of e.changedTouches){
+    if(t.identifier === state.joy.id){
+      const r = joyZone.getBoundingClientRect();
+      const dx = Math.max(-36, Math.min(36, t.clientX - (r.left+59)));
+      const dy = Math.max(-36, Math.min(36, t.clientY - (r.top+59)));
+      joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+      state.joy.x = dx/36; state.joy.y = dy/36;
+    }
+  }
+});
+const resetJoy = ()=>{state.joy={x:0,y:0,id:null}; joyKnob.style.transform='translate(0,0)';};
+joyZone.addEventListener('touchend', resetJoy);
+
+canvas.addEventListener('touchstart', e=>{
+  const t = e.changedTouches[0]; state.lookId = t.identifier; state.lastLook = {x:t.clientX, y:t.clientY};
+});
+canvas.addEventListener('touchmove', e=>{
+  for(const t of e.changedTouches){
+    if(t.identifier === state.lookId){
+      state.yaw -= (t.clientX - state.lastLook.x) * 0.0045;
+      state.pitch = Math.max(-0.6, Math.min(0.6, state.pitch - (t.clientY - state.lastLook.y)*0.0035));
+      state.lastLook = {x:t.clientX, y:t.clientY};
+    }
+  }
+});
+canvas.addEventListener('mousemove', e=>{
+  if(e.buttons===1 && state.playing){
+    state.yaw -= e.movementX * 0.004;
+    state.pitch = Math.max(-0.6, Math.min(0.6, state.pitch - e.movementY*0.003));
+  }
+});
+
+const keys = {};
+window.addEventListener('keydown', e=>{
+  keys[e.code]=true;
+  if(e.code==='Space'){ e.preventDefault(); triggerMainAction(); }
+  if(e.code==='KeyF') rideBtn.click();
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight') setRun(true);
+  if(['Digit1','Digit2','Digit3','Digit4'].includes(e.code)){
+    document.querySelectorAll('.w-slot')[+e.code.slice(-1)-1].click();
+  }
+});
+window.addEventListener('keyup', e=>{
+  keys[e.code]=false;
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight') setRun(false);
+});
+
+document.getElementById('btn-start').addEventListener('click', ()=>{
+  document.getElementById('intro').style.display='none';
+  document.getElementById('hud-top').style.display='flex';
+  document.getElementById('hud-bot').style.display='flex';
+  state.playing = true;
+});
+
+document.getElementById('tk-law').addEventListener('click', ()=>{
+  document.getElementById('talk-modal').style.display='none'; state.playing=true;
+  addScore(100, '당당한 법적 대응!', '공익신고 정당성을 고지해 배달부가 물러났습니다', '공익신고자 보호법', false);
+});
+document.getElementById('tk-run').addEventListener('click', ()=>{
+  document.getElementById('talk-modal').style.display='none'; state.playing=true;
+  state.pos.z += 12;
+});
+document.getElementById('tk-del').addEventListener('click', ()=>{
+  document.getElementById('talk-modal').style.display='none'; state.playing=true;
+  addScore(-150, '채증 사진 삭제', '현장 압박에 못 이겨 증거를 삭제했습니다', '채증 취소', false);
+});
+
+document.getElementById('btn-end').addEventListener('click', ()=>{
+  state.playing = false;
+  totalPts += state.score;
+  localStorage.setItem('dd_pts', totalPts);
+  document.getElementById('out-sub').textContent = `이번 일산 산책에서 총 ${state.count}건 신고/제압 · ${state.score.toLocaleString()} P 적립!`;
+  const list = document.getElementById('out-list');
+  list.innerHTML = state.logs.length ? state.logs.map(l=>`<div class="log-item"><span><b>${l.title}</b><br><small style="color:#94a3b8">${l.law}</small></span><b style="color:#38bdf8">+${l.pts}P</b></div>`).join('') : '<div class="log-item">접수된 위반 내역이 없습니다.</div>';
+  document.getElementById('outro').style.display='flex';
+});
+document.getElementById('btn-restart').addEventListener('click', ()=>location.reload());
+
+const mmCtx = document.getElementById('minimap').getContext('2d');
+const drawMinimap = ()=>{
+  mmCtx.clearRect(0,0,78,78);
+  mmCtx.fillStyle='#0f172a'; mmCtx.fillRect(0,0,78,78);
+  mmCtx.fillStyle='#334155'; mmCtx.fillRect(35,0,8,78);
+  CROSS_Z.forEach(cz=>{
+    const py = 39 + (cz - state.pos.z)*0.12;
+    mmCtx.fillRect(0, py-3, 78, 6);
+  });
+  aiBikes.forEach(b=>{
+    if(b.dead) return;
+    const dx = (b.mesh.position.x - state.pos.x)*0.14;
+    const dz = (b.mesh.position.z - state.pos.z)*0.14;
+    if(Math.abs(dx)<37 && Math.abs(dz)<37){
+      mmCtx.fillStyle = b.vType==='NORMAL' ? '#22c55e' : '#ef4444';
+      mmCtx.beginPath(); mmCtx.arc(39+dx, 39+dz, 2.3, 0, Math.PI*2); mmCtx.fill();
+    }
+  });
+  mmCtx.fillStyle='#38bdf8'; mmCtx.beginPath(); mmCtx.arc(39,39,3.3,0,Math.PI*2); mmCtx.fill();
+};
+
+let lastT = performance.now();
+const animate = (now)=>{
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastT)/1000);
+  lastT = now;
+
+  if(state.playing){
+    state.signalTimer += dt;
+    if(state.signalTimer > 12){ state.signalTimer = 0; state.signalGreenNS = !state.signalGreenNS; }
+    trafficLights.forEach(tl=>{
+      tl.grnBulb.material.color.setHex(state.signalGreenNS ? 0x22c55e : 0x14532d);
+      tl.redBulb.material.color.setHex(!state.signalGreenNS ? 0xef4444 : 0x450a0a);
+    });
+
+    let ix = state.joy.x, iy = state.joy.y;
+    if(keys['KeyA']||keys['ArrowLeft']) ix -= 1;
+    if(keys['KeyD']||keys['ArrowRight']) ix += 1;
+    if(keys['KeyW']||keys['ArrowUp']) iy -= 1;
+    if(keys['KeyS']||keys['ArrowDown']) iy += 1;
+    state.isMoving = (ix!==0 || iy!==0);
+    const isRunningNow = state.running || keys['ShiftLeft'] || keys['ShiftRight'];
+    const spd = state.vehicle ? state.vehicle.speed : (isRunningNow ? 14.5 : 7.0);
+
+    if(state.isMoving){
+      const sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
+      state.pos.x += (ix*cos + iy*sin) * spd * dt;
+      state.pos.z += (-ix*sin + iy*cos) * spd * dt;
+      state.pos.x = Math.max(-MAP_HALF, Math.min(MAP_HALF, state.pos.x));
+      state.pos.z = Math.max(-MAP_HALF, Math.min(MAP_HALF, state.pos.z));
+      if(!state.vehicle) state.runBob += dt * (isRunningNow ? 15 : 8.5);
+    }else{
+      state.runBob = 0;
+    }
+
+    if(state.vehicle){
+      state.pos.y = state.vehicle.type==='bus' ? 2.5 : 1.5;
+      state.vehicle.mesh.position.set(state.pos.x, 0, state.pos.z);
+      state.vehicle.mesh.rotation.y = state.yaw + Math.PI;
+      if(state.vehicle.type !== 'bike'){
+        for(const p of props){
+          if(!p.broken && Math.hypot(p.x - state.pos.x, p.z - state.pos.z) < 2.4){
+            p.broken = true; p.mesh.visible = false;
+            spawnExplosion(new THREE.Vector3(p.x,0.5,p.z), 0x16a34a, 14);
+          }
+        }
+      }
+    }else{
+      const baseEyeY = (Math.abs(state.pos.x) >= 10.15 && Math.abs(state.pos.x) <= 20.2 && !CROSS_Z.some(cz=>Math.abs(state.pos.z-cz)<11)) ? 1.86 : 1.7;
+      state.pos.y = baseEyeY + (state.isMoving ? Math.sin(state.runBob) * (isRunningNow ? 0.09 : 0.04) : 0);
+      rideBtn.style.display = findNearestRide() ? 'flex' : 'none';
+    }
+
+    // 달리기 중에도 무기 휘두르기(swingTimer)와 달리기 흔들림 결합
+    if(state.swingTimer > 0) state.swingTimer = Math.max(0, state.swingTimer - dt);
+    const swingAngle = state.swingTimer > 0 ? -Math.sin((1 - state.swingTimer/0.22)*Math.PI) * 1.15 : 0;
+    handGroup.position.set(
+      0.32 + (state.isMoving ? Math.cos(state.runBob*0.5)*0.025 : 0),
+      -0.28 + (state.isMoving ? Math.abs(Math.sin(state.runBob))*0.025 : 0),
+      -0.52
+    );
+    handGroup.rotation.x = swingAngle;
+
+    camera.position.copy(state.pos);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = state.yaw;
+    camera.rotation.x = state.pitch;
+
+    for(const b of aiBikes){
+      if(b.dead) continue;
+      let curSpd = b.speed;
+      if(b.vType==='SIDEWALK_RUN'){
+        for(const p of peds){
+          const d = b.mesh.position.distanceTo(p.mesh.position);
+          if(d < 8){
+            curSpd *= 0.42;
+            p.mesh.position.x += (p.mesh.position.x > b.mesh.position.x ? 1.8 : -1.8) * dt;
+          }
+        }
+      }
+      b.mesh.position.z += b.dir * curSpd * dt;
+      if(b.mesh.position.z > 410) b.mesh.position.z = -410;
+      if(b.mesh.position.z < -410) b.mesh.position.z = 410;
+    }
+
+    for(const c of aiCars){
+      if(state.vehicle && state.vehicle.mesh === c.mesh) continue;
+      const nearCross = CROSS_Z.some(cz=>Math.abs(c.mesh.position.z - (cz - c.dir*15)) < 4);
+      if(!(nearCross && !state.signalGreenNS)) c.mesh.position.z += c.dir * c.speed * dt;
+      if(c.mesh.position.z > 410) c.mesh.position.z = -410;
+      if(c.mesh.position.z < -410) c.mesh.position.z = 410;
+    }
+
+    for(const p of peds){
+      p.mesh.position.z += p.dir * p.speed * dt;
+      if(Math.abs(p.mesh.position.z) > 380) p.dir *= -1;
+    }
+
+    for(let i=projectiles.length-1;i>=0;i--){
+      const pr = projectiles[i]; pr.life -= dt;
+      pr.mesh.position.addScaledVector(pr.vel, dt);
+      let hit = false;
+      for(const b of [...aiBikes, ...parkedBikes]){
+        if(!b.dead && pr.mesh.position.distanceTo(b.mesh.position) < 2.2){
+          damageBike(b, 120); hit = true; break;
+        }
+      }
+      if(hit || pr.life <= 0){ scene.remove(pr.mesh); projectiles.splice(i,1); }
+    }
+    for(let i=particles.length-1;i>=0;i--){
+      const pt = particles[i]; pt.life -= dt;
+      pt.vel.y -= 18 * dt;
+      pt.mesh.position.addScaledVector(pt.vel, dt);
+      if(pt.life <= 0){ scene.remove(pt.mesh); particles.splice(i,1); }
+    }
+
+    if(state.camUp && state.weapon===0){
+      const hit = evaluateTarget();
+      const box = document.getElementById('vf-box'), tag = document.getElementById('vf-tag');
+      if(hit){
+        _v1.copy(hit.bike.mesh.position).add(new THREE.Vector3(0,0.8,0)).project(camera);
+        box.style.display = 'block';
+        box.style.left = ((_v1.x*0.5+0.5)*window.innerWidth)+'px';
+        box.style.top = ((-_v1.y*0.5+0.5)*window.innerHeight)+'px';
+        if(!hit.isRear){
+          box.className = 'vf-box bad'; tag.textContent = '❌ 전면/측면 (후면 번호판 필요)';
+          if(hit.dist < 13){
+            state.stareTime += dt;
+            if(state.stareTime > 8.5 && Math.random() < 0.035){
+              state.stareTime = 0; state.playing = false;
+              document.getElementById('talk-modal').style.display = 'flex';
+            }
+          }
+        }else if(hit.dist > 31 || hit.isShaky){
+          box.className = 'vf-box bad'; tag.textContent = hit.isShaky?'⚠️ 흔들림 주의':'⚠️ 거리 초과 (접근 필요)';
+        }else{
+          box.className = 'vf-box ready'; tag.textContent = `✅ 후면 번호판 인식 (${Math.round(hit.dist)}m)`;
+        }
+      }else{
+        box.style.display = 'none'; state.stareTime = 0;
+      }
+    }
+    drawMinimap();
+  }
+  renderer.render(scene, camera);
+};
+requestAnimationFrame(animate);
+
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+})();
+</script>
+</body>
+</html>
