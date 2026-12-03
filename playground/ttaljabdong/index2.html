@@ -10,7 +10,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d131c;font-family:
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
 
 #hud-top{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;z-index:20;display:none;justify-content:space-between;align-items:flex-start;pointer-events:none}
-.pill{pointer-events:auto;background:rgba(15,23,36,.76);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:9px 14px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.pill{pointer-events:auto;background:rgba(15,23,36,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:9px 14px;display:flex;align-items:center;gap:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .stat{display:flex;flex-direction:column}
 .stat span{font-size:10px;color:#94a3b8;font-weight:700}
 .stat b{font-size:16px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
@@ -40,17 +40,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d131c;font-family:
 #flash{position:fixed;inset:0;background:#fff;z-index:40;opacity:0;pointer-events:none;transition:opacity .16s}
 
 #hud-bot{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:14px;right:14px;z-index:20;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#joy-zone{width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.22);position:relative;pointer-events:auto;touch-action:none;backdrop-filter:blur(6px)}
-#joy-knob{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(0,0,0,.4);position:absolute;top:35px;left:35px;pointer-events:none}
+#joy-pad{position:fixed;left:0;bottom:0;width:46vw;height:38vh;pointer-events:auto;touch-action:none;z-index:19}
+#joy-base{position:fixed;width:114px;height:114px;border-radius:50%;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.28);transform:translate(-50%,-50%);display:none;pointer-events:none;backdrop-filter:blur(6px)}
+#joy-knob{position:fixed;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(0,0,0,.45);transform:translate(-50%,-50%);display:none;pointer-events:none}
 
-#wep-bar{pointer-events:auto;display:flex;gap:6px;background:rgba(15,23,36,.78);backdrop-filter:blur(12px);padding:6px;border-radius:18px;border:1px solid rgba(255,255,255,.15)}
+#wep-bar{pointer-events:auto;display:flex;gap:6px;background:rgba(15,23,36,.78);backdrop-filter:blur(12px);padding:6px;border-radius:18px;border:1px solid rgba(255,255,255,.15);margin-left:auto;margin-right:10px}
 .w-slot{width:44px;height:44px;border-radius:12px;border:1.5px solid transparent;background:rgba(255,255,255,.07);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;cursor:pointer}
 .w-slot span{font-size:8px;font-weight:700;color:#cbd5e1;margin-top:1px}
 .w-slot.on{border-color:#38bdf8;background:rgba(56,189,248,.24)}
 
 .act-col{display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto}
 .act-row{display:flex;gap:9px;align-items:center}
-.btn-act{width:54px;height:54px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(15,23,36,.8);color:#fff;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.38)}
+.btn-act{width:54px;height:54px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:rgba(15,23,36,.82);color:#fff;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.38)}
 .btn-act:active,.btn-act.active-run{transform:scale(.93);border-color:#38bdf8;background:rgba(56,189,248,.3)}
 #btn-main{width:68px;height:68px;background:linear-gradient(135deg,#0284c7,#2563eb);border:2px solid #7dd3fc;font-size:12px}
 #btn-main.cam{background:linear-gradient(135deg,#ef4444,#dc2626);border-color:#fca5a5}
@@ -101,8 +102,11 @@ h1{font-size:32px;font-weight:900;letter-spacing:-1px;margin-bottom:6px}
   <div class="t-law" id="t-law">도로교통법 제13조 제1항</div>
 </div>
 
+<div id="joy-pad"></div>
+<div id="joy-base"></div>
+<div id="joy-knob"></div>
+
 <div id="hud-bot">
-  <div id="joy-zone"><div id="joy-knob"></div></div>
   <div id="wep-bar">
     <button class="w-slot on" data-w="0">📱<span>폰단속</span></button>
     <button class="w-slot" data-w="1">🏏<span>배트</span></button>
@@ -195,11 +199,12 @@ const updateIntroRank = ()=>{
 };
 updateIntroRank();
 
+const SW_Y = 0.16;
 const state = {
   playing:false, camUp:false, running:false, weapon:0,
   score:0, count:0, logs:[],
-  pos:new THREE.Vector3(12.5, 1.86, -240), yaw:Math.PI, pitch:0,
-  joy:{x:0,y:0,id:null}, lookId:null, lastLook:{x:0,y:0},
+  pos:new THREE.Vector3(12.5, SW_Y + 1.7, -240), yaw:Math.PI, pitch:0,
+  joy:{x:0,y:0,id:null,ox:0,oy:0}, lookId:null, lastLook:{x:0,y:0},
   stareTime:0, shotsSinceEvent:0,
   vehicle:null,
   signalTimer:0, signalGreenNS:true,
@@ -260,28 +265,39 @@ const makeRoadTex = ()=>{
   return tex;
 };
 
-// 지도 기반 일산 격자 교차로 Z좌표 (북: 일산역/후곡 -> 중: 주엽역 -> 남: 호수공원/킨텍스)
+const makeSidewalkTex = ()=>{
+  const cv = document.createElement('canvas'); cv.width=256; cv.height=256;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle='#9ca3af'; ctx.fillRect(0,0,256,256);
+  ctx.strokeStyle='rgba(55,65,81,0.35)'; ctx.lineWidth=2;
+  for(let x=0;x<=256;x+=32){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,256); ctx.stroke(); }
+  for(let y=0;y<=256;y+=32){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(256,y); ctx.stroke(); }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 30);
+  return tex;
+};
+
 const CROSS_Z = [-260, -60, 160];
-const MAP_HALF = 430;
+const MAP_HALF = 420;
 const props = [], parkedBikes = [], aiBikes = [], aiCars = [], peds = [], projectiles = [], particles = [], trafficLights = [];
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400,1400), new THREE.MeshLambertMaterial({color:0x4b5563}));
 ground.rotation.x=-Math.PI/2; scene.add(ground);
 
-// 동남측 일산호수공원 수면 & 산책로 (x: 24~260, z: 185~420)
-const lake = new THREE.Mesh(new THREE.PlaneGeometry(210, 210), new THREE.MeshLambertMaterial({color:0x0284c7}));
-lake.rotation.x=-Math.PI/2; lake.position.set(135, 0.04, 300); scene.add(lake);
+// 일산호수공원 수면 & 산책로 (지면 밀착)
 const lakeTrail = new THREE.Mesh(new THREE.PlaneGeometry(224, 224), new THREE.MeshLambertMaterial({color:0xb91c1c}));
-lakeTrail.rotation.x=-Math.PI/2; lakeTrail.position.set(135, 0.025, 300); scene.add(lakeTrail);
+lakeTrail.rotation.x=-Math.PI/2; lakeTrail.position.set(135, 0.02, 300); scene.add(lakeTrail);
+const lake = new THREE.Mesh(new THREE.PlaneGeometry(208, 208), new THREE.MeshLambertMaterial({color:0x0284c7}));
+lake.rotation.x=-Math.PI/2; lake.position.set(135, 0.035, 300); scene.add(lake);
 
 // 남북 중앙대로
-const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(20, 940), new THREE.MeshLambertMaterial({map:makeRoadTex()}));
+const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(20, 920), new THREE.MeshLambertMaterial({map:makeRoadTex()}));
 nsRoad.rotation.x=-Math.PI/2; nsRoad.position.y=0.01; scene.add(nsRoad);
 
 CROSS_Z.forEach(cz=>{
-  const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(940, 18), new THREE.MeshLambertMaterial({color:0x242933}));
+  const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(920, 18), new THREE.MeshLambertMaterial({color:0x242933}));
   ewRoad.rotation.x=-Math.PI/2; ewRoad.position.set(0,0.015,cz); scene.add(ewRoad);
-  const yMid = new THREE.Mesh(new THREE.PlaneGeometry(940,0.35), new THREE.MeshBasicMaterial({color:0xfacc15}));
+  const yMid = new THREE.Mesh(new THREE.PlaneGeometry(920,0.35), new THREE.MeshBasicMaterial({color:0xfacc15}));
   yMid.rotation.x=-Math.PI/2; yMid.position.set(0,0.024,cz); scene.add(yMid);
   const cwMat = new THREE.MeshLambertMaterial({color:cz===-260?0xfacc15:0xf8fafc});
   for(let s=-7.5;s<=7.5;s+=2.1){
@@ -303,13 +319,16 @@ CROSS_Z.forEach(cz=>{
 const szZone = new THREE.Mesh(new THREE.PlaneGeometry(19.6, 85), new THREE.MeshLambertMaterial({color:0x991b1b}));
 szZone.rotation.x=-Math.PI/2; szZone.position.set(0,0.018,-260); scene.add(szZone);
 
-const curbMat = new THREE.MeshLambertMaterial({color:0xcbd5e1});
+// 보도블록(인도, 상단 y=0.16) 및 연석 밀착 배치
+const swMat = new THREE.MeshLambertMaterial({map:makeSidewalkTex()});
+const curbMat = new THREE.MeshLambertMaterial({color:0xd1d5db});
 [[-420,-272],[-248,-72],[-48,148],[172,420]].forEach(([z1,z2])=>{
   const len = z2-z1, mid = (z1+z2)/2;
   [-15, 15].forEach(x=>{
-    scene.add(mkBox(10, 0.32, len, 0x94a3b8, x, 0.16, mid));
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.35,0.36,len), curbMat);
-    curb.position.set(x<0?-10.15:10.15, 0.18, mid); scene.add(curb);
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(10, SW_Y, len), swMat);
+    sw.position.set(x, SW_Y/2, mid); scene.add(sw);
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.35, SW_Y+0.02, len), curbMat);
+    curb.position.set(x<0?-10.15:10.15, (SW_Y+0.02)/2, mid); scene.add(curb);
   });
 });
 
@@ -332,7 +351,6 @@ const addBldg = (x,z,w,h,d,col,signTxt,signBg='#1e3a8a',shopTxt='')=>{
   }
 };
 
-// 지도 기반 일산 랜드마크 배치
 addBldg(-38, -365, 42, 22, 70, 0x334155, '일산역 경의중앙선', '#0f766e', '일산3동·후곡학원가');
 addBldg(38, -365, 40, 34, 70, 0xe2e8f0, '동성7단지·1단지우성', '#1e3a8a', '신일비즈니스고 스쿨존');
 addBldg(-38, -165, 38, 22, 85, 0xfef3c7, '후곡학원가 · 주엽고', '#b91c1c', '입시학원·편의점·약국');
@@ -341,7 +359,7 @@ addBldg(-42, 265, 44, 26, 95, 0xcbd5e1, '현대백화점 · 킨텍스', '#0369a1
 addBldg(-42, 385, 42, 18, 70, 0x0284c7, '킨텍스역 GTX-A 출구', '#1d4ed8', '제1·2전시장 연결');
 
 const addProp = (type, x, z)=>{
-  const g = new THREE.Group(); g.position.set(x, 0.32, z);
+  const g = new THREE.Group(); g.position.set(x, SW_Y, z);
   if(type==='tree'){
     g.add(mkBox(0.45,3.2,0.45,0x78350f,0,1.6,0));
     g.add(mkBox(2.6,2.6,2.6,0x16a34a,0,3.8,0));
@@ -394,7 +412,7 @@ for(let i=0;i<24;i++){
   let vType = PARK_TYPES[i % PARK_TYPES.length];
   if(Math.abs(z+260)<45) vType = 'SCHOOL_ZONE';
   const mesh = makeBikeMesh(vType, true);
-  mesh.position.set(x, 0.32, z);
+  mesh.position.set(x, SW_Y, z);
   mesh.rotation.y = Math.random()*Math.PI*2;
   scene.add(mesh);
   parkedBikes.push({mesh, vType, reported:false, hp:60, dead:false, isParked:true});
@@ -411,7 +429,7 @@ for(let i=0;i<28;i++){
   else if(vType==='BUS_LANE') laneX = 2.4;
   const z = -390 + i*29;
   const mesh = makeBikeMesh(vType, false);
-  mesh.position.set(laneX, vType==='SIDEWALK_RUN'?0.32:0, z);
+  mesh.position.set(laneX, vType==='SIDEWALK_RUN'?SW_Y:0, z);
   mesh.rotation.y = dir>0 ? 0 : Math.PI;
   scene.add(mesh);
   aiBikes.push({
@@ -442,7 +460,7 @@ for(let i=0;i<28;i++){
   const side = i%2===0 ? -1 : 1;
   const x = side * (13 + (i%3)*1.4);
   const z = -340 + i*25;
-  g.position.set(x, 0.32, z);
+  g.position.set(x, SW_Y, z);
   scene.add(g);
   peds.push({mesh:g, dir:i%2===0?1:-1, baseX:x, speed:1.6+Math.random()*0.8});
 }
@@ -616,7 +634,7 @@ window.addEventListener('mouseup', ()=>setRun(false));
 const rideBtn = document.getElementById('btn-ride');
 rideBtn.addEventListener('click', ()=>{
   if(state.vehicle){
-    state.pos.x += 2.2; state.pos.y = 1.86;
+    state.pos.x += 2.2; state.pos.y = SW_Y + 1.7;
     state.vehicle = null;
     rideBtn.innerHTML = '🚗<br>타기';
     return;
@@ -643,21 +661,38 @@ const findNearestRide = ()=>{
   return best;
 };
 
-const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob');
-joyZone.addEventListener('touchstart', e=>{ const t = e.changedTouches[0]; state.joy.id = t.identifier; });
-joyZone.addEventListener('touchmove', e=>{
+// 플로팅 다이나믹 조이스틱 (터치 지점에 중심 자동 생성)
+const joyPad = document.getElementById('joy-pad'), joyBase = document.getElementById('joy-base'), joyKnob = document.getElementById('joy-knob');
+joyPad.addEventListener('touchstart', e=>{
+  e.stopPropagation();
+  const t = e.changedTouches[0];
+  state.joy.id = t.identifier; state.joy.ox = t.clientX; state.joy.oy = t.clientY;
+  joyBase.style.display = joyKnob.style.display = 'block';
+  joyBase.style.left = joyKnob.style.left = t.clientX+'px';
+  joyBase.style.top = joyKnob.style.top = t.clientY+'px';
+});
+joyPad.addEventListener('touchmove', e=>{
+  e.stopPropagation();
   for(const t of e.changedTouches){
     if(t.identifier === state.joy.id){
-      const r = joyZone.getBoundingClientRect();
-      const dx = Math.max(-36, Math.min(36, t.clientX - (r.left+59)));
-      const dy = Math.max(-36, Math.min(36, t.clientY - (r.top+59)));
-      joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
-      state.joy.x = dx/36; state.joy.y = dy/36;
+      const maxR = 40;
+      let dx = t.clientX - state.joy.ox, dy = t.clientY - state.joy.oy;
+      const dist = Math.hypot(dx, dy);
+      if(dist > maxR){ dx = dx/dist*maxR; dy = dy/dist*maxR; }
+      joyKnob.style.left = (state.joy.ox + dx)+'px';
+      joyKnob.style.top = (state.joy.oy + dy)+'px';
+      state.joy.x = Math.abs(dx)<5 ? 0 : dx/maxR;
+      state.joy.y = Math.abs(dy)<5 ? 0 : dy/maxR;
     }
   }
 });
-const resetJoy = ()=>{state.joy={x:0,y:0,id:null}; joyKnob.style.transform='translate(0,0)';};
-joyZone.addEventListener('touchend', resetJoy);
+const resetJoy = e=>{
+  if(e) e.stopPropagation();
+  state.joy={x:0,y:0,id:null,ox:0,oy:0};
+  joyBase.style.display = joyKnob.style.display = 'none';
+};
+joyPad.addEventListener('touchend', resetJoy);
+joyPad.addEventListener('touchcancel', resetJoy);
 
 canvas.addEventListener('touchstart', e=>{
   const t = e.changedTouches[0]; state.lookId = t.identifier; state.lastLook = {x:t.clientX, y:t.clientY};
@@ -728,7 +763,7 @@ const mmCtx = document.getElementById('minimap').getContext('2d');
 const drawMinimap = ()=>{
   mmCtx.clearRect(0,0,82,82);
   mmCtx.fillStyle='#0f172a'; mmCtx.fillRect(0,0,82,82);
-  mmCtx.fillStyle='#0284c7'; mmCtx.fillRect(46,56,28,22); // 일산호수공원 표시
+  mmCtx.fillStyle='#0284c7'; mmCtx.fillRect(46,56,28,22);
   mmCtx.fillStyle='#334155'; mmCtx.fillRect(37,0,8,82);
   CROSS_Z.forEach(cz=>{
     const py = 41 + (cz - state.pos.z)*0.11;
@@ -793,7 +828,8 @@ const animate = (now)=>{
         }
       }
     }else{
-      const baseEyeY = (Math.abs(state.pos.x) >= 10.15 && Math.abs(state.pos.x) <= 20.2 && !CROSS_Z.some(cz=>Math.abs(state.pos.z-cz)<11)) ? 1.86 : 1.7;
+      const onSidewalk = Math.abs(state.pos.x) >= 10.15 && Math.abs(state.pos.x) <= 20.2 && !CROSS_Z.some(cz=>Math.abs(state.pos.z-cz)<11);
+      const baseEyeY = (onSidewalk ? SW_Y : 0) + 1.7;
       state.pos.y = baseEyeY + (state.isMoving ? Math.sin(state.runBob) * (isRunningNow ? 0.09 : 0.04) : 0);
       rideBtn.style.display = findNearestRide() ? 'flex' : 'none';
     }
