@@ -428,12 +428,12 @@
 
   <!-- 구역 빠른 이동 메뉴 -->
   <div id="warp-menu" class="glass-dark">
-    <div class="text-[10px] font-bold text-slate-400 px-2 py-0.5">일산 오픈월드 빠른 이동 (1800×900m)</div>
-    <button type="button" class="warp-item" data-x="14.5" data-z="-700">🏫 후곡마을 학원가 (북부)</button>
-    <button type="button" class="warp-item" data-x="14.5" data-z="-250">🏬 주엽역 · 그랜드백화점 사거리</button>
-    <button type="button" class="warp-item" data-x="-260" data-z="-250">🏘️ 문촌마을 · 강선마을 주거단지</button>
-    <button type="button" class="warp-item" data-x="14.5" data-z="220">🌊 원마운트 · 일산호수공원 대로</button>
-    <button type="button" class="warp-item" data-x="14.5" data-z="650">🏛️ 킨텍스(KINTEX) 제1·2전시장</button>
+    <div class="text-[10px] font-bold text-slate-400 px-2 py-0.5">일산 오픈월드 빠른 이동 (2400×1200m)</div>
+    <button type="button" class="warp-item" data-x="14.5" data-z="-920">🏫 후곡마을 학원가 (북부)</button>
+    <button type="button" class="warp-item" data-x="14.5" data-z="-340">🏬 주엽역 · 그랜드백화점 사거리</button>
+    <button type="button" class="warp-item" data-x="-340" data-z="-340">🏘️ 문촌마을 · 강선마을 주거단지</button>
+    <button type="button" class="warp-item" data-x="14.5" data-z="240">🌊 원마운트 · 일산호수공원 대로</button>
+    <button type="button" class="warp-item" data-x="14.5" data-z="820">🏛️ 킨텍스(KINTEX) 제1·2전시장</button>
   </div>
 
   <div id="zone-banner" class="glass-dark text-white text-xs font-extrabold">
@@ -593,7 +593,7 @@
       <p class="text-xs font-semibold text-slate-500 mb-3 leading-relaxed">
         딸잡동 회장의 대표 헌팅 장소를 누비며 <strong class="text-slate-800">후면 번호판 채증</strong> 또는 <strong class="text-red-600">무기 선택 현장 제압</strong>으로 딸배를 소탕하세요!
       </p>
-      <p>2년 동안 누적 400개 이상 딸배 신고한 딸잡동 회장의 경험 바탕으로 만든 게임으로 함께 딸배 잡아봐요~!</p>
+      <p>2년 동안 누적 400개 이상의 딸배 헌터 경험가진 딸잡동 회장 경험 바탕으로 만든 게임으로 함께 딸배 잡아봐요~!</p>
 
       <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-3.5 mb-3 shadow-lg text-left">
         <div class="flex items-center justify-between mb-2">
@@ -905,7 +905,7 @@
       const sfx = new SoundFX();
 
       // =========================================================================
-      // 3. 12종 도로교통법 위반 정의 & 1800x900m 다중 도로 그리드 월드 정의
+      // 3. 12종 도로교통법 위반 정의 & 2400x1200m 다중 도로 그리드 월드 정의
       // =========================================================================
       const VIOLATIONS = {
         PLATE_OBSCURED: { key: 'PLATE_OBSCURED', name: '번호판 고의 가림·훼손', law: '자동차관리법 제10조 · 과태료 50만원 이상 / 형사처벌', points: 500, takedownBonus: 600, reticleText: '🚨 번호판 고의 가림 (+500P)' },
@@ -929,15 +929,15 @@
         { id: 3, name: '폭죽/벽돌 런처', icon: '🧨', damage: 100, range: 65.0, cooldown: 0.75, knockback: 14.0, isRanged: true }
       ];
 
-      // 1800m x 900m 다중 도로망 정의
-      // 남북 메인 축: 중앙로 (x = 0, z: -900 ~ +900)
+      // 2400m x 1200m 다중 도로망 정의 (남북 2400m, 동서 1200m 확장)
+      // 남북 메인 축: 중앙로 (x = 0, z: -1200 ~ +1200)
       // 동서 교차 대로 3개:
-      //   1) 주엽역로 (z = -250, x: -450 ~ +450)
-      //   2) 원마운트·호수공원대로 (z = +220, x: -450 ~ +450)
-      //   3) 킨텍스로 (z = +650, x: -450 ~ +450)
-      const WORLD_MIN_X = -450, WORLD_MAX_X = 450;
-      const WORLD_MIN_Z = -900, WORLD_MAX_Z = 900;
-      const CROSS_AVENUES_Z = [-250, 220, 650];
+      //   1) 주엽역로 (z = -340, x: -600 ~ +600)
+      //   2) 원마운트·호수공원대로 (z = +240, x: -600 ~ +600)
+      //   3) 킨텍스로 (z = +820, x: -600 ~ +600)
+      const WORLD_MIN_X = -600, WORLD_MAX_X = 600;
+      const WORLD_MIN_Z = -1200, WORLD_MAX_Z = 1200;
+      const CROSS_AVENUES_Z = [-340, 240, 820];
       const ROAD_HALF_W = 11.0;
       const SIDEWALK_OUTER = 21.0;
 
@@ -968,14 +968,14 @@
         KINTEX: { id: 'KINTEX', short: '킨텍스 제1·2전시장', full: '경기도 고양시 일산서구 킨텍스(KINTEX) 전시장' }
       };
       function getIlsanZone(x, z) {
-        if (Math.abs(x) > 110) {
-          if (z < -20) return ZONES.MUNCHON;
-          if (z < 450) return ZONES.LAKEPARK;
+        if (Math.abs(x) > 135) {
+          if (z < -40) return ZONES.MUNCHON;
+          if (z < 520) return ZONES.LAKEPARK;
           return ZONES.KINTEX_WEST;
         }
-        if (z < -480) return ZONES.HUGOK;
-        if (z < -10) return ZONES.JUYEOP;
-        if (z < 450) return ZONES.ONEMOUNT;
+        if (z < -620) return ZONES.HUGOK;
+        if (z < -40) return ZONES.JUYEOP;
+        if (z < 520) return ZONES.ONEMOUNT;
         return ZONES.KINTEX;
       }
 
@@ -1032,7 +1032,7 @@
           this.buckets = new Map();
         }
         clear() { this.buckets.clear(); }
-        _hash(cx, cz) { return (cx + 100) * 1000 + (cz + 100); }
+        _hash(cx, cz) { return (cx + 120) * 1200 + (cz + 120); }
         insert(item, x, z) {
           const cx = Math.floor(x / this.cellSize);
           const cz = Math.floor(z / this.cellSize);
@@ -1066,12 +1066,10 @@
       const MatPool = {};
       const TexPool = {};
       const PlateMatPool = {};
-      // 번호판 텍스처는 18종만 만들어 재사용 (기존: 스폰마다 새 캔버스 텍스처 생성 → 메모리/히칭)
       const PLATE_NUMS = Array.from({ length: 18 }, () => String(1000 + Math.floor(Math.random() * 8999)));
 
       let _tmpV1 = null, _tmpV2 = null, _tmpProj = null;
 
-      // 지오메트리를 변환(회전→이동)해서 복제
       function bake(geo, x, y, z, rx, ry, rz) {
         const g = geo.clone();
         if (rx) g.rotateX(rx);
@@ -1085,7 +1083,6 @@
         for (let i = 0; i < geos.length; i++) geos[i].dispose();
         return m;
       }
-      // 버텍스 컬러로 구워서 서로 다른 색 파츠를 1개의 드로우콜로 합침
       function mergeColored(items) {
         let total = 0;
         const prepared = [];
@@ -1114,7 +1111,6 @@
         obj.traverse(c => { c.updateMatrix(); c.matrixAutoUpdate = false; });
       }
 
-      // 차량/오토바이: 파츠를 재질별로 병합한 지오메트리를 1회만 만들어 캐시 (드로우콜 약 40~50% 감소)
       const CarGeoCache = {};
       function getCarGeos(vType) {
         if (CarGeoCache[vType]) return CarGeoCache[vType];
@@ -1257,7 +1253,6 @@
         MatPool.cars = [0xf8fafc, 0x1e293b, 0x64748b, 0x94a3b8, 0x0284c7, 0xdc2626, 0xd97706].map(c => new THREE.MeshLambertMaterial({ color: c }));
         MatPool.coats = [0x334155, 0x0f172a, 0x2563eb, 0xd97706, 0x059669, 0x7c3aed, 0xe11d48].map(c => new THREE.MeshLambertMaterial({ color: c }));
 
-        // 가로수(줄기+수관)를 1개 메시로 병합
         MatPool.vcolor = new THREE.MeshLambertMaterial({ vertexColors: true });
         GeoPool.treeGreen = mergeColored([
           { geo: bake(GeoPool.treeTrunk, 0, 1.2, 0), hex: 0x78350f },
@@ -1270,7 +1265,6 @@
 
         GeoPool.ready = true;
 
-        // 번호판 재질 미리 생성(플레이 중 텍스처 업로드 히칭 방지)
         for (let i = 0; i < PLATE_NUMS.length; i++) getPlateMaterial(PLATE_NUMS[i], 'NORMAL');
         getPlateMaterial('', 'PLATE_OBSCURED');
         getPlateMaterial('', 'PLATE_MISSING');
@@ -1297,6 +1291,61 @@
           ctx.fillText(title, c.width * 0.5, c.height * 0.5);
         }
         const tex = new THREE.CanvasTexture(c);
+        TexPool[key] = tex;
+        return tex;
+      }
+
+      // 실제 일산 건물 외벽 텍스처 생성기 (상가 유리창/간판띠, 아파트 창문/발코니, 전시장 패널)
+      function makeBuildingFacadeTexture(key, wallHex, trimHex, winHex, rows, cols, hasShopGround) {
+        if (TexPool[key]) return TexPool[key];
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = wallHex;
+        ctx.fillRect(0, 0, 512, 512);
+
+        const padX = 28;
+        const usableW = 512 - padX * 2;
+        const cellW = usableW / cols;
+        const topY = hasShopGround ? 104 : 24;
+        const usableH = 512 - topY - 24;
+        const cellH = usableH / rows;
+
+        for (let r = 0; r < rows; r++) {
+          const y0 = topY + r * cellH;
+          // 층간 몰딩 / 난간 띠
+          ctx.fillStyle = trimHex;
+          ctx.fillRect(0, y0 + cellH - Math.max(4, cellH * 0.14), 512, Math.max(4, cellH * 0.14));
+
+          for (let col = 0; col < cols; col++) {
+            const x0 = padX + col * cellW + cellW * 0.14;
+            const w0 = cellW * 0.72;
+            const h0 = cellH * 0.58;
+            ctx.fillStyle = winHex;
+            ctx.fillRect(x0, y0 + cellH * 0.14, w0, h0);
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x0, y0 + cellH * 0.14, w0, h0);
+          }
+        }
+
+        if (hasShopGround) {
+          // 1층 상가 스트립 및 간판 컬러 띠
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(16, 434, 480, 62);
+          const shopColors = ['#0284c7', '#16a34a', '#ea580c', '#7c3aed', '#0d9488'];
+          const sw = 460 / shopColors.length;
+          for (let s = 0; s < shopColors.length; s++) {
+            ctx.fillStyle = shopColors[s];
+            ctx.fillRect(26 + s * sw + 3, 412, sw - 6, 18);
+            ctx.fillStyle = 'rgba(186,230,253,0.72)';
+            ctx.fillRect(26 + s * sw + 4, 444, sw - 8, 42);
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
         TexPool[key] = tex;
         return tex;
       }
@@ -1377,7 +1426,7 @@
       }
 
       const player = {
-        pos: { x: 14.5, y: 1.68, z: -700 },
+        pos: { x: 14.5, y: 1.68, z: -920 },
         yaw: Math.PI, // 북쪽(-Z)에서 남쪽(+Z: 주엽->원마운트->킨텍스) 방향 바라봄
         pitch: -0.02,
         bobPhase: 0
@@ -1517,7 +1566,7 @@
       document.getElementById('confirm-guide-btn').addEventListener('click', (e) => { e.stopPropagation(); guideModal.style.display = 'none'; });
 
       // =========================================================================
-      // 7. 1800x900m 일산 오픈월드 구축 & 1인칭 무기 뷰모델
+      // 7. 2400x1200m 일산 오픈월드 구축 & 1인칭 무기 뷰모델
       // =========================================================================
       let renderer = null, scene = null, camera = null, clock = null;
       let viewmodelGroup = null;
@@ -1655,7 +1704,7 @@
 
       function registerDestructible(mesh, x, z, radius, colorHex, label) {
         const item = { mesh, x, z, radius, colorHex, label, broken: false, vx: 0, vy: 0, vz: 0, rotVel: 0, fallTimer: 0 };
-        freezeStatic(mesh); // 부서지기 전까지는 행렬 재계산 불필요
+        freezeStatic(mesh);
         destructibles.push(item);
         propsGrid.insert(item, x, z);
         return item;
@@ -1718,11 +1767,10 @@
         const violationKey = Math.random() < 0.82 ? movingKeys[Math.floor(Math.random() * movingKeys.length)] : null;
         const built = buildScooterMesh(violationKey, false);
 
-        // 플레이어 주변 도로 축(남북 중앙로 또는 근처 동서 교차로) 선택
         let axis = 'NS';
         let crossZ = 0;
         for (let i = 0; i < CROSS_AVENUES_Z.length; i++) {
-          if (Math.abs(player.pos.z - CROSS_AVENUES_Z[i]) < 75 && Math.random() < 0.48) {
+          if (Math.abs(player.pos.z - CROSS_AVENUES_Z[i]) < 85 && Math.random() < 0.48) {
             axis = 'EW';
             crossZ = CROSS_AVENUES_Z[i];
             break;
@@ -1766,35 +1814,36 @@
       function spawnParkedMotorcycles() {
         if (!scene) return;
         const spots = [
-          // 후곡마을 (-850 ~ -500)
-          { x: 13.8, z: -780, rotY: 0.2, v: 'PARKED_SIDEWALK' },
-          { x: 12.2, z: -715, rotY: Math.PI, v: 'PARKED_CROSSWALK' },
-          { x: 9.6, z: -640, rotY: 0, v: null },
-          { x: -13.6, z: -580, rotY: 0.15, v: 'PLATE_OBSCURED' },
-          // 주엽역 & 그랜드백화점 (-450 ~ -50)
-          { x: 13.8, z: -380, rotY: Math.PI, v: 'PARKED_SIDEWALK' },
-          { x: 12.2, z: -275, rotY: 0.1, v: 'PARKED_CROSSWALK' },
-          { x: 12.6, z: -210, rotY: Math.PI, v: 'PARKED_HYDRANT_BUS' },
-          { x: 14.2, z: -130, rotY: 0.2, v: 'PARKED_SIDEWALK' },
-          { x: 9.6, z: -80, rotY: Math.PI, v: null },
-          // 주엽역로 동서 교차로 (z = -250)
-          { x: -120, z: -236.2, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' },
-          { x: -255, z: -263.8, rotY: -Math.PI / 2, v: 'PLATE_MISSING' },
-          { x: 140, z: -236.2, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' },
-          // 원마운트 & 호수공원 (0 ~ 420)
-          { x: 13.8, z: 70, rotY: 0.1, v: 'PARKED_SIDEWALK' },
-          { x: 12.2, z: 195, rotY: Math.PI, v: 'PARKED_CROSSWALK' },
-          { x: 13.9, z: 270, rotY: 0, v: 'PLATE_OBSCURED' },
-          { x: -13.8, z: 340, rotY: Math.PI, v: 'PARKED_SIDEWALK' },
-          // 호수공원대로 동서 축 (z = 220)
-          { x: -180, z: 233.8, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' },
-          { x: 190, z: 206.2, rotY: -Math.PI / 2, v: 'PARKED_HYDRANT_BUS' },
-          // 킨텍스 (450 ~ 850)
-          { x: 13.8, z: 530, rotY: 0.2, v: 'PARKED_SIDEWALK' },
-          { x: 12.2, z: 625, rotY: Math.PI, v: 'PARKED_CROSSWALK' },
-          { x: 9.6, z: 710, rotY: 0, v: null },
-          { x: 14.0, z: 775, rotY: Math.PI, v: 'PLATE_MISSING' },
-          { x: -160, z: 663.8, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' }
+          // 후곡마을 (-1080 ~ -660)
+          { x: 13.8, z: -1020, rotY: 0.2, v: 'PARKED_SIDEWALK' },
+          { x: 12.2, z: -920, rotY: Math.PI, v: 'PARKED_CROSSWALK' },
+          { x: 9.6, z: -820, rotY: 0, v: null },
+          { x: -13.6, z: -720, rotY: 0.15, v: 'PLATE_OBSCURED' },
+          // 주엽역 & 그랜드백화점 (-600 ~ -60)
+          { x: 13.8, z: -480, rotY: Math.PI, v: 'PARKED_SIDEWALK' },
+          { x: 12.2, z: -365, rotY: 0.1, v: 'PARKED_CROSSWALK' },
+          { x: 12.6, z: -300, rotY: Math.PI, v: 'PARKED_HYDRANT_BUS' },
+          { x: 14.2, z: -160, rotY: 0.2, v: 'PARKED_SIDEWALK' },
+          { x: 9.6, z: -90, rotY: Math.PI, v: null },
+          // 주엽역로 동서 교차로 (z = -340)
+          { x: -150, z: -326.2, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' },
+          { x: -335, z: -353.8, rotY: -Math.PI / 2, v: 'PLATE_MISSING' },
+          { x: 170, z: -326.2, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' },
+          { x: 360, z: -353.8, rotY: -Math.PI / 2, v: 'PARKED_HYDRANT_BUS' },
+          // 원마운트 & 호수공원 (0 ~ 500)
+          { x: 13.8, z: 80, rotY: 0.1, v: 'PARKED_SIDEWALK' },
+          { x: 12.2, z: 215, rotY: Math.PI, v: 'PARKED_CROSSWALK' },
+          { x: 13.9, z: 310, rotY: 0, v: 'PLATE_OBSCURED' },
+          { x: -13.8, z: 420, rotY: Math.PI, v: 'PARKED_SIDEWALK' },
+          // 호수공원대로 동서 축 (z = 240)
+          { x: -240, z: 253.8, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' },
+          { x: 240, z: 226.2, rotY: -Math.PI / 2, v: 'PARKED_HYDRANT_BUS' },
+          // 킨텍스 (560 ~ 1080)
+          { x: 13.8, z: 620, rotY: 0.2, v: 'PARKED_SIDEWALK' },
+          { x: 12.2, z: 795, rotY: Math.PI, v: 'PARKED_CROSSWALK' },
+          { x: 9.6, z: 910, rotY: 0, v: null },
+          { x: 14.0, z: 1020, rotY: Math.PI, v: 'PLATE_MISSING' },
+          { x: -220, z: 833.8, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' }
         ];
 
         spots.forEach(s => {
@@ -1818,12 +1867,12 @@
       function spawnBicycles() {
         if (!scene) return;
         const bikeSpots = [
-          { x: 12.6, z: -692, rotY: 0.2 },
-          { x: 12.8, z: -268, rotY: Math.PI },
-          { x: -245, z: -236.5, rotY: Math.PI / 2 },
-          { x: 12.5, z: 205, rotY: 0.1 },
-          { x: -165, z: 233.5, rotY: -Math.PI / 2 },
-          { x: 12.8, z: 635, rotY: 0 }
+          { x: 12.6, z: -905, rotY: 0.2 },
+          { x: 12.8, z: -358, rotY: Math.PI },
+          { x: -320, z: -326.5, rotY: Math.PI / 2 },
+          { x: 12.5, z: 225, rotY: 0.1 },
+          { x: -210, z: 253.5, rotY: -Math.PI / 2 },
+          { x: 12.8, z: 805, rotY: 0 }
         ];
         bikeSpots.forEach(b => {
           const g = new THREE.Group();
@@ -1936,7 +1985,7 @@
       }
 
       // =========================================================================
-      // 8. 1800x900m 다중 교차로 일산 월드 & 랜드마크 초기화
+      // 8. 2400x1200m 다중 교차로 일산 월드 & 실제 일산 건물/랜드마크 초기화
       // =========================================================================
       function initThreeWorld() {
         if (worldInitialized) return true;
@@ -1948,7 +1997,7 @@
           renderer = new THREE.WebGLRenderer({
             canvas: canvas,
             antialias: window.devicePixelRatio <= 1.5,
-                        powerPreference: 'high-performance'
+            powerPreference: 'high-performance'
           });
           renderer.shadowMap.enabled = false;
           curPR = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -1957,9 +2006,9 @@
 
           scene = new THREE.Scene();
           scene.background = new THREE.Color(0x9bd4f5);
-          scene.fog = new THREE.FogExp2(0xb6e1f8, 0.0042);
+          scene.fog = new THREE.FogExp2(0xb6e1f8, 0.0036);
 
-          camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 300);
+          camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 340);
           camera.rotation.order = 'YXZ';
           camera.position.set(player.pos.x, player.pos.y, player.pos.z);
           camera.rotation.y = player.yaw;
@@ -1968,17 +2017,16 @@
 
           scene.add(new THREE.HemisphereLight(0xffffff, 0x64748b, 0.96));
           const sun = new THREE.DirectionalLight(0xfffbeb, 0.85);
-          sun.position.set(60, 110, 50);
+          sun.position.set(70, 120, 60);
           scene.add(sun);
 
-          // 전체 도시 지반 (잔디/보도 블록 베이스)
-          // 도로 구간을 뚫어 둔 인도 바닥 (도로가 바닥 아래에 묻히던 문제 해결, 단차 0.11m 유지)
+          // 확장된 전체 도시 지반 (2400m x 1200m 범위, 도로 구간을 비워 둔 보도/블록 지면)
           const groundGeos = [];
           (function () {
-            const zb = [-930];
+            const zb = [WORLD_MIN_Z - 30];
             CROSS_AVENUES_Z.forEach(cz => { zb.push(cz - ROAD_HALF_W, cz + ROAD_HALF_W); });
-            zb.push(930);
-            [[-480, -ROAD_HALF_W], [ROAD_HALF_W, 480]].forEach(xr => {
+            zb.push(WORLD_MAX_Z + 30);
+            [[WORLD_MIN_X - 30, -ROAD_HALF_W], [ROAD_HALF_W, WORLD_MAX_X + 30]].forEach(xr => {
               for (let k = 0; k < zb.length; k += 2) {
                 const w = xr[1] - xr[0], d = zb[k + 1] - zb[k];
                 const g = new THREE.PlaneGeometry(w, d);
@@ -2000,30 +2048,30 @@
           rCtx.fillStyle = '#f8fafc';
           [92, 178, 334, 420].forEach(lx => { rCtx.fillRect(lx, 32, 5, 180); rCtx.fillRect(lx, 290, 5, 180); });
           const roadTexNS = new THREE.CanvasTexture(roadCanvas);
-          roadTexNS.wrapS = THREE.RepeatWrapping; roadTexNS.wrapT = THREE.RepeatWrapping; roadTexNS.repeat.set(1, 180);
+          roadTexNS.wrapS = THREE.RepeatWrapping; roadTexNS.wrapT = THREE.RepeatWrapping; roadTexNS.repeat.set(1, 240);
 
           const roadTexEW = roadTexNS.clone();
           roadTexEW.needsUpdate = true;
-          roadTexEW.repeat.set(1, 95);
+          roadTexEW.repeat.set(1, 125);
 
-          // 1) 남북 중앙로 (1800m)
-          const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 1820), new THREE.MeshLambertMaterial({ map: roadTexNS }));
+          // 1) 남북 중앙로 (2400m)
+          const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 2440), new THREE.MeshLambertMaterial({ map: roadTexNS }));
           nsRoad.rotation.x = -Math.PI / 2; nsRoad.position.y = 0.01;
           scene.add(nsRoad);
 
-          // 2) 동서 3대 교차 대로 (각 900m)
+          // 2) 동서 3대 교차 대로 (각 1200m)
           const ewMat = new THREE.MeshLambertMaterial({ map: roadTexEW, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
           CROSS_AVENUES_Z.forEach(cz => {
-            const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 960), ewMat);
+            const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 1260), ewMat);
             ewRoad.rotation.x = -Math.PI / 2;
-            ewRoad.rotation.z = Math.PI / 2; // 면 안에서 90° 돌려 가로(동서) 방향으로 눕힘
+            ewRoad.rotation.z = Math.PI / 2;
             ewRoad.position.set(0, 0.015, cz);
             scene.add(ewRoad);
           });
 
           // 교차로 횡단보도 & 신호등 구축
           const whiteGeos = [];
-          const intersectionZs = [-700, -450, -250, -40, 220, 440, 650];
+          const intersectionZs = [-920, -620, -340, -60, 240, 530, 820];
           intersectionZs.forEach((cz, idx) => {
             for (let x = -9.6; x <= 9.6; x += 1.2) {
               const st = new THREE.PlaneGeometry(0.68, 4.6); st.rotateX(-Math.PI / 2); st.translate(x, 0.045, cz - 14);
@@ -2068,24 +2116,53 @@
           });
           scene.add(new THREE.Mesh(mergeBufferGeometries(whiteGeos), MatPool.white));
 
-          // [후곡마을 학원가] (Z: -800 ~ -520)
-          const aptGeos = [], bandGeos = [];
-          const dongs = ['후곡 101동', '후곡 103동', '후곡 105동', '후곡 107동'];
-          [-780, -710, -640, -570].forEach((z, idx) => {
-            const a = new THREE.BoxGeometry(12, 26, 20); a.translate(-30, 13, z); aptGeos.push(a);
-            const b = new THREE.BoxGeometry(12.2, 2.4, 20.2); b.translate(-30, 21, z); bandGeos.push(b);
-            const badge = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.8), new THREE.MeshBasicMaterial({ map: makeSignTexture('dong_' + idx, '#0f172a', '#FFD60A', dongs[idx]) }));
-            badge.rotation.y = Math.PI / 2; badge.position.set(-23.8, 23, z); scene.add(badge);
-          });
-          scene.add(new THREE.Mesh(mergeBufferGeometries(aptGeos), new THREE.MeshLambertMaterial({ color: 0xf8fafc })));
-          scene.add(new THREE.Mesh(mergeBufferGeometries(bandGeos), new THREE.MeshLambertMaterial({ color: 0x0284c7 })));
+          // 일산 실제 건물용 파사드 텍스처 세트
+          const aptFacadeTex = makeBuildingFacadeTexture('apt_facade', '#f8fafc', '#0284c7', '#1e3a8a', 7, 4, false);
+          aptFacadeTex.repeat.set(1, 1);
+          const shopFacadeTexA = makeBuildingFacadeTexture('shop_facade_a', '#f1f5f9', '#475569', '#0f172a', 5, 4, true);
+          const shopFacadeTexB = makeBuildingFacadeTexture('shop_facade_b', '#fef3c7', '#b45309', '#1e293b', 5, 4, true);
+          const shopFacadeTexC = makeBuildingFacadeTexture('shop_facade_c', '#e0f2fe', '#0369a1', '#0f172a', 6, 4, true);
 
-          const hugokSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.4, 14), new THREE.MeshBasicMaterial({
+          // [후곡마을 학원가 & 대단지 아파트] (Z: -1080 ~ -660)
+          const aptGeos = [], roofGeos = [];
+          const dongs = ['후곡 101동', '후곡 103동', '후곡 105동', '후곡 107동', '후곡 109동', '후곡 111동'];
+          [-1040, -970, -900, -830, -760, -690].forEach((z, idx) => {
+            const h = 28 + (idx % 3) * 4;
+            const a = new THREE.BoxGeometry(13, h, 21); a.translate(-32, h * 0.5, z); aptGeos.push(a);
+            const rg = new THREE.BoxGeometry(13.6, 0.9, 21.6); rg.translate(-32, h + 0.45, z); roofGeos.push(rg);
+
+            const badge = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.9), new THREE.MeshBasicMaterial({ map: makeSignTexture('dong_' + idx, '#0f172a', '#FFD60A', dongs[idx]) }));
+            badge.rotation.y = Math.PI / 2; badge.position.set(-25.3, h - 2.5, z); scene.add(badge);
+          });
+          scene.add(new THREE.Mesh(mergeBufferGeometries(aptGeos), new THREE.MeshLambertMaterial({ map: aptFacadeTex })));
+          scene.add(new THREE.Mesh(mergeBufferGeometries(roofGeos), new THREE.MeshLambertMaterial({ color: 0x334155 })));
+
+          // 후곡마을 동편 학원가 상가군 (입시학원 · 독서실 · 약국 · 분식/치킨)
+          const academyNames = [
+            ['대치·일산 입시학원', '수학 · 영어 · 과학 단과'],
+            ['후곡메디컬 약국·클리닉', '1층 약국 · 2~4층 의원'],
+            ['일산 영재스쿨·어학원', '초·중·고 내신 전문관'],
+            ['후곡 스마트스터디카페', '24시 열람실 · 스터디룸']
+          ];
+          [-1020, -935, -850, -765].forEach((z, idx) => {
+            const ah = 15 + (idx % 2) * 3;
+            const acad = new THREE.Mesh(new THREE.BoxGeometry(11.5, ah, 18), new THREE.MeshLambertMaterial({ map: shopFacadeTexA }));
+            acad.position.set(28.5, ah * 0.5, z);
+            scene.add(acad);
+
+            const acSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.0, 12), new THREE.MeshBasicMaterial({
+              map: makeSignTexture('acad_sign_' + idx, idx % 2 === 0 ? '#1d4ed8' : '#0f766e', '#ffffff', academyNames[idx][0], academyNames[idx][1], '#FFD60A')
+            }));
+            acSign.position.set(22.5, 4.2, z);
+            scene.add(acSign);
+          });
+
+          const hugokSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.5, 15), new THREE.MeshBasicMaterial({
             map: makeSignTexture('hugok_main', '#1e3a8a', '#ffffff', '후곡마을 학원가', '입시학원 · 약국 · 편의점 밀집구역', '#FFD60A')
           }));
-          hugokSign.position.set(21.8, 4.8, -680); scene.add(hugokSign);
+          hugokSign.position.set(21.8, 5.2, -910); scene.add(hugokSign);
 
-          // [주엽역 사거리 & 그랜드백화점 일산점] (Z: -330 ~ -150)
+          // [주엽역 사거리 & 그랜드백화점 일산점] (Z: -440 ~ -220)
           (function buildGrandDept() {
             const sc = document.createElement('canvas'); sc.width = 512; sc.height = 512;
             const sctx = sc.getContext('2d');
@@ -2098,45 +2175,53 @@
             for (let x = 24; x < 490; x += 64) { sctx.fillRect(x, 160, 20, 130); sctx.fillRect(x, 360, 20, 110); }
             const sTex = new THREE.CanvasTexture(sc); sTex.wrapS = THREE.RepeatWrapping; sTex.wrapT = THREE.RepeatWrapping; sTex.repeat.set(3, 2);
 
-            const b1 = new THREE.BoxGeometry(18, 16, 52); b1.translate(31.0, 8, -310);
-            const b2 = new THREE.BoxGeometry(15, 9, 44); b2.translate(32.5, 20.5, -310);
-            const b3 = new THREE.BoxGeometry(12, 7, 36); b3.translate(34.0, 28.5, -310);
+            const b1 = new THREE.BoxGeometry(19, 17, 56); b1.translate(31.5, 8.5, -405);
+            const b2 = new THREE.BoxGeometry(16, 10, 46); b2.translate(33.0, 22.0, -405);
+            const b3 = new THREE.BoxGeometry(12.5, 7.5, 38); b3.translate(34.5, 30.75, -405);
             scene.add(new THREE.Mesh(mergeBufferGeometries([b1, b2, b3]), new THREE.MeshLambertMaterial({ map: sTex })));
 
-            const atrium = new THREE.Mesh(new THREE.BoxGeometry(1.4, 13.5, 18), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
-            atrium.position.set(22.2, 6.8, -310); scene.add(atrium);
-            const roofSign = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.4, 30), new THREE.MeshBasicMaterial({
+            const atrium = new THREE.Mesh(new THREE.BoxGeometry(1.5, 14.5, 20), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 }));
+            atrium.position.set(21.8, 7.25, -405); scene.add(atrium);
+
+            const canopy = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.45, 16), new THREE.MeshLambertMaterial({ color: 0x7c2d12 }));
+            canopy.position.set(20.2, 3.6, -405); scene.add(canopy);
+
+            const roofSign = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.5, 32), new THREE.MeshBasicMaterial({
               map: makeSignTexture('grand_roof', '#7c2d12', '#fef08a', 'GRAND 백화점 일산점', 'GRAND DEPARTMENT STORE · 주엽역 사거리', '#f59e0b', 1024, 256)
             }));
-            roofSign.position.set(28.2, 34.0, -310); scene.add(roofSign);
+            roofSign.position.set(28.5, 36.2, -405); scene.add(roofSign);
 
-            const jSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.4, 13), new THREE.MeshBasicMaterial({
+            const jSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.5, 14), new THREE.MeshBasicMaterial({
               map: makeSignTexture('juyeop_exit', '#ea580c', '#ffffff', '3호선 주엽역 사거리', 'Juyeop Station · 문촌마을 / 강선마을 방면', '#ffffff')
             }));
-            jSign.position.set(21.4, 5.0, -272); scene.add(jSign);
+            jSign.position.set(21.4, 5.2, -364); scene.add(jSign);
           })();
 
-          // [원마운트 & 일산호수공원] (Z: +120 ~ +360)
+          // [원마운트 & 일산호수공원] (Z: +100 ~ +440)
           (function buildOneMountLake() {
-            const omBody = new THREE.Mesh(new THREE.BoxGeometry(14, 16, 48), new THREE.MeshLambertMaterial({ color: 0xbae6fd }));
-            omBody.position.set(29.0, 8, 160); scene.add(omBody);
-            const omRoof = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 50, 12, 1, false, 0, Math.PI), new THREE.MeshLambertMaterial({ color: 0x0284c7 }));
-            omRoof.rotation.x = Math.PI / 2; omRoof.position.set(29.0, 16, 160); scene.add(omRoof);
-            const omSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.8, 16), new THREE.MeshBasicMaterial({
+            const omBody = new THREE.Mesh(new THREE.BoxGeometry(15, 17, 54), new THREE.MeshLambertMaterial({ map: shopFacadeTexC }));
+            omBody.position.set(29.5, 8.5, 170); scene.add(omBody);
+            const omRoof = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 7.8, 56, 12, 1, false, 0, Math.PI), new THREE.MeshLambertMaterial({ color: 0x0284c7 }));
+            omRoof.rotation.x = Math.PI / 2; omRoof.position.set(29.5, 17, 170); scene.add(omRoof);
+            const omSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.8, 17), new THREE.MeshBasicMaterial({
               map: makeSignTexture('onemount_sign', '#0369a1', '#FFD60A', 'ONE MOUNT 원마운트', '스노우파크 · 워터파크 · 쇼핑몰', '#38bdf8')
             }));
-            omSign.position.set(21.6, 5.6, 160); scene.add(omSign);
+            omSign.position.set(21.8, 5.6, 170); scene.add(omSign);
 
-            // 대형 일산호수공원 수변 호수 (서쪽 확장 영역까지 연결)
-            const lake = new THREE.Mesh(new THREE.PlaneGeometry(180, 160), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-            lake.rotation.x = -Math.PI / 2; lake.position.set(-120, 0.14, 110); scene.add(lake);
+            // 대형 일산호수공원 수변 호수 & 목재 산책 데크
+            const lake = new THREE.Mesh(new THREE.PlaneGeometry(240, 210), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            lake.rotation.x = -Math.PI / 2; lake.position.set(-150, 0.14, 115); scene.add(lake);
+
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.24, 180), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+            deck.position.set(-34, 0.22, 115); scene.add(deck);
+
             const lakeSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.3, 14), new THREE.MeshBasicMaterial({
               map: makeSignTexture('lake_sign', '#065f46', '#ffffff', '일산호수공원 산책로', '고양꽃전시관 · 노래하는 분수대', '#a7f3d0')
             }));
             lakeSign.position.set(-21.8, 4.2, 140); scene.add(lakeSign);
           })();
 
-          // [킨텍스 KINTEX 제1·2전시장] (Z: +720 ~ +840)
+          // [킨텍스 KINTEX 제1·2전시장] (Z: +860 ~ +1060)
           (function buildKintex() {
             const kc = document.createElement('canvas'); kc.width = 512; kc.height = 512;
             const kctx = kc.getContext('2d');
@@ -2150,59 +2235,60 @@
 
             const hallGeos = [], archGeos = [];
             [
-              { x: -24, z: 775, w: 42, l: 54, t: 'KINTEX 제1전시장', s: 'Exhibition Center 1 · 국제박람회·모터쇼' },
-              { x: 28, z: 775, w: 42, l: 54, t: 'KINTEX 제2전시장', s: 'Exhibition Center 2 · GTX-A 킨텍스역 연결' }
+              { x: -26, z: 950, w: 46, l: 62, t: 'KINTEX 제1전시장', s: 'Exhibition Center 1 · 국제박람회·모터쇼' },
+              { x: 30, z: 950, w: 46, l: 62, t: 'KINTEX 제2전시장', s: 'Exhibition Center 2 · GTX-A 킨텍스역 연결' }
             ].forEach((cfg, idx) => {
-              const hg = new THREE.BoxGeometry(cfg.w, 20, cfg.l); hg.translate(cfg.x, 10, cfg.z); hallGeos.push(hg);
+              const hg = new THREE.BoxGeometry(cfg.w, 22, cfg.l); hg.translate(cfg.x, 11, cfg.z); hallGeos.push(hg);
               const ag = new THREE.CylinderGeometry(cfg.w * 0.54, cfg.w * 0.54, cfg.l + 4, 14, 1, false, 0, Math.PI);
-              ag.rotateX(Math.PI / 2); ag.translate(cfg.x, 20, cfg.z); archGeos.push(ag);
+              ag.rotateX(Math.PI / 2); ag.translate(cfg.x, 22, cfg.z); archGeos.push(ag);
 
-              const sign = new THREE.Mesh(new THREE.BoxGeometry(28, 3.8, 0.6), new THREE.MeshBasicMaterial({
+              const sign = new THREE.Mesh(new THREE.BoxGeometry(30, 4.0, 0.65), new THREE.MeshBasicMaterial({
                 map: makeSignTexture('kintex_' + idx, '#0f172a', '#ffffff', cfg.t, cfg.s, '#1e90ff', 1024, 256)
               }));
-              sign.position.set(cfg.x, 15, cfg.z - cfg.l * 0.5 - 0.7); scene.add(sign);
+              sign.position.set(cfg.x, 16, cfg.z - cfg.l * 0.5 - 0.75); scene.add(sign);
             });
             scene.add(new THREE.Mesh(mergeBufferGeometries(hallGeos), new THREE.MeshLambertMaterial({ map: kTex })));
             scene.add(new THREE.Mesh(mergeBufferGeometries(archGeos), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })));
 
-            const fountain = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 7.0, 0.7, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-            fountain.position.set(0, 0.35, 715); scene.add(fountain);
+            const fountain = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.8, 0.75, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            fountain.position.set(0, 0.38, 885); scene.add(fountain);
           })();
 
-          // 오픈월드 전역(남북 축 + 3개 동서 대로변) 상가 및 주거단지 빌딩 병합
+          // 확장된 오픈월드 전역(남북 2400m + 동서 1200m 3대 교차 대로변) 상가 및 주거단지 빌딩 병합
           const bBuckets = [[], [], [], []];
           const bMats = [
-            new THREE.MeshLambertMaterial({ color: 0xf8fafc }),
-            new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }),
-            new THREE.MeshLambertMaterial({ color: 0xfef3c7 }),
-            new THREE.MeshLambertMaterial({ color: 0xe0f2fe })
+            new THREE.MeshLambertMaterial({ map: shopFacadeTexA }),
+            new THREE.MeshLambertMaterial({ map: shopFacadeTexB }),
+            new THREE.MeshLambertMaterial({ map: aptFacadeTex }),
+            new THREE.MeshLambertMaterial({ map: shopFacadeTexC })
           ];
 
-          // 남북 중앙로변 빌딩
-          for (let z = -820; z <= 680; z += 26) {
-            if (CROSS_AVENUES_Z.some(cz => Math.abs(cz - z) < 26)) continue;
+          // 남북 중앙로변 빌딩 (-1120 ~ +850)
+          for (let z = -1120; z <= 850; z += 28) {
+            if (CROSS_AVENUES_Z.some(cz => Math.abs(cz - z) < 28)) continue;
             [-1, 1].forEach(side => {
-              if (side === -1 && z < -530) return;
-              if (side === 1 && z > -350 && z < -270) return;
-              if (side === 1 && z > 125 && z < 195) return;
-              if (side === -1 && z > 20 && z < 200) return;
+              if (side === -1 && z < -660) return;
+              if (side === 1 && z < -660 && z > -1060) return;
+              if (side === 1 && z > -440 && z < -370) return;
+              if (side === 1 && z > 135 && z < 205) return;
+              if (side === -1 && z > 10 && z < 220) return;
 
-              const h = 11 + Math.abs(Math.sin(z * 0.25 + side)) * 16;
-              const bg = new THREE.BoxGeometry(10, h, 16);
-              bg.translate(side * 27.5, h / 2, z);
+              const h = 12 + Math.abs(Math.sin(z * 0.25 + side)) * 18;
+              const bg = new THREE.BoxGeometry(11, h, 17);
+              bg.translate(side * 28.0, h * 0.5, z);
               bBuckets[Math.abs(Math.floor(z + side)) % 4].push(bg);
             });
           }
 
-          // 동서 3대 교차 대로변 빌딩 (문촌·강선마을, 호수공원대로, 킨텍스로)
+          // 동서 3대 교차 대로변 빌딩 (문촌·강선마을, 호수공원대로, 킨텍스로 · x: -560 ~ +560)
           CROSS_AVENUES_Z.forEach(cz => {
-            for (let x = -410; x <= 410; x += 32) {
-              if (Math.abs(x) < 38) continue;
+            for (let x = -560; x <= 560; x += 34) {
+              if (Math.abs(x) < 40) continue;
               [-1, 1].forEach(zSide => {
-                if (cz === 220 && zSide === -1 && x < -30 && x > -210) return; // 호수 영역 보존
-                const h = 12 + Math.abs(Math.cos(x * 0.18 + cz)) * 18;
-                const bg = new THREE.BoxGeometry(18, h, 11);
-                bg.translate(x, h / 2, cz + zSide * 28.0);
+                if (cz === 240 && zSide === -1 && x < -25 && x > -270) return; // 호수 영역 보존
+                const h = 13 + Math.abs(Math.cos(x * 0.18 + cz)) * 20;
+                const bg = new THREE.BoxGeometry(19, h, 12);
+                bg.translate(x, h * 0.5, cz + zSide * 28.5);
                 bBuckets[Math.abs(Math.floor(x + zSide)) % 4].push(bg);
               });
             }
@@ -2214,10 +2300,8 @@
             }
           }
 
-          // 정적 월드는 행렬 자동 갱신 중단 (매 프레임 수천 개 오브젝트 행렬 계산 제거)
           scene.children.forEach(o => { if (o.isMesh || o.isGroup) freezeStatic(o); });
 
-          // 파편 파티클 풀 사전 생성 (Zero-GC)
           for (let i = 0; i < MAX_PARTICLES; i++) {
             const pm = new THREE.Mesh(GeoPool.debrisCube, new THREE.MeshLambertMaterial({ color: 0xffffff }));
             pm.visible = false;
@@ -2241,9 +2325,9 @@
         propsGrid.clear();
 
         // 1) 남북 중앙로변 가로수·가로등·펜스·소화전·벤치
-        for (let z = -810; z <= 690; z += 24) {
+        for (let z = -1100; z <= 860; z += 24) {
           if (CROSS_AVENUES_Z.some(cz => Math.abs(cz - z) < 22)) continue;
-          const isGinkgo = (z >= 0 && z <= 420);
+          const isGinkgo = (z >= 0 && z <= 480);
 
           [-11.8, 11.8].forEach(tx => {
             const treeG = new THREE.Mesh(isGinkgo ? GeoPool.treeGinkgo : GeoPool.treeGreen, MatPool.vcolor);
@@ -2279,7 +2363,7 @@
 
         // 2) 동서 3대 교차 대로변 가로수 & 가로등
         CROSS_AVENUES_Z.forEach(cz => {
-          for (let x = -400; x <= 400; x += 28) {
+          for (let x = -540; x <= 540; x += 28) {
             if (Math.abs(x) < 24) continue;
             [-11.8, 11.8].forEach(dz => {
               const treeG = new THREE.Mesh(GeoPool.treeGreen, MatPool.vcolor);
@@ -2386,7 +2470,6 @@
 
         sfx.swing(currentWeaponIdx === 2);
 
-        // 근접 범위 내 가장 가까운 오토바이/차량 판정
         const fwdX = -Math.sin(player.yaw);
         const fwdZ = -Math.cos(player.yaw);
 
@@ -2427,7 +2510,6 @@
           return;
         }
 
-        // 일반 차량 오인 타격 체크
         for (let i = 0; i < vehicles.length; i++) {
           const c = vehicles[i];
           if (mountedVehicle && mountedVehicle.entity === c) continue;
@@ -2530,7 +2612,7 @@
         player.yaw = cand.entity.mesh.rotation.y;
         mountedVehicle = { type: cand.type, entity: cand.entity, speed: 0, ...sp };
         updateMountUI();
-        showToast('success', `🔑 ${sp.label} 탑승 완료!`, getIlsanZone(player.pos.x, player.pos.z).short, '일산 1800×900m 도로망을 자유롭게 주행하세요!', '차량으로 사물이나 위반 오토바이를 들이받아 부술 수 있습니다.');
+        showToast('success', `🔑 ${sp.label} 탑승 완료!`, getIlsanZone(player.pos.x, player.pos.z).short, '일산 2400×1200m 도로망을 자유롭게 주행하세요!', '차량으로 사물이나 위반 오토바이를 들이받아 부술 수 있습니다.');
       }
       mountBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMountVehicle(); });
 
@@ -2665,7 +2747,6 @@
         try {
           if (renderer && scene && camera) {
             renderer.render(scene, camera);
-            // 썸네일용으로 축소 (풀해상도 JPEG 인코딩 → 프레임 끊김/메모리 낭비 방지)
             const sw = 360;
             const sh = Math.max(1, Math.round(sw * canvas.height / Math.max(1, canvas.width)));
             if (_snapCanvas.width !== sw) _snapCanvas.width = sw;
@@ -2852,7 +2933,6 @@
       function updateTargetingSystems() {
         if (!camera || !_tmpProj) return;
 
-        // 1) 카메라 모드 조준
         if (isPhoneRaised) {
           let bestEnt = null, bestType = null, minCD = 0.25;
           for (let i = 0; i < motorcycles.length; i++) {
@@ -2906,7 +2986,6 @@
           return;
         }
 
-        // 2) 무기 장착 모드 타겟 HP 표시
         if (currentWeaponIdx > 0) {
           let bestM = null, minCD = 0.22;
           const maxR = WEAPONS[currentWeaponIdx].isRanged ? 65 : 14;
@@ -2946,14 +3025,14 @@
       // 12. 실시간 일산 오픈월드 레이더 미니맵 렌더링 (2D Canvas)
       // =========================================================================
       const MM_LANDMARKS = [
-        { x: 31, z: -310, c: '#f59e0b' },
-        { x: 29, z: 160, c: '#38bdf8' },
-        { x: 0, z: 775, c: '#a855f7' }
+        { x: 31.5, z: -405, c: '#f59e0b' },
+        { x: 29.5, z: 170, c: '#38bdf8' },
+        { x: 0, z: 950, c: '#a855f7' }
       ];
       function renderMinimap() {
         if (!mmCtx) return;
         const W = 188, H = 188, CX = 94, CY = 94;
-        const SCALE = 0.36; // 1m = 0.36px (반경 약 260m 표시)
+        const SCALE = 0.32;
         const px = player.pos.x, pz = player.pos.z;
 
         mmCtx.fillStyle = '#0f172a';
@@ -2961,34 +3040,28 @@
 
         mmCtx.save();
         mmCtx.translate(CX, CY);
-        // 플레이어 시점 기준으로 회전 (플레이어가 바라보는 방향이 위쪽)
         mmCtx.rotate(player.yaw);
 
-        // 일산호수공원 물 영역 표시
-        const lakeX = (-120 - px) * SCALE;
-        const lakeZ = (110 - pz) * SCALE;
+        const lakeX = (-150 - px) * SCALE;
+        const lakeZ = (115 - pz) * SCALE;
         mmCtx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-        mmCtx.fillRect(lakeX - 90 * SCALE, lakeZ - 80 * SCALE, 180 * SCALE, 160 * SCALE);
+        mmCtx.fillRect(lakeX - 120 * SCALE, lakeZ - 105 * SCALE, 240 * SCALE, 210 * SCALE);
 
-        // 남북 중앙로 (x = 0)
         const nsX = (0 - px) * SCALE;
         mmCtx.fillStyle = '#475569';
-        mmCtx.fillRect(nsX - 11 * SCALE, -1000 * SCALE, 22 * SCALE, 2000 * SCALE);
+        mmCtx.fillRect(nsX - 11 * SCALE, -1250 * SCALE, 22 * SCALE, 2500 * SCALE);
 
-        // 동서 3대 교차 대로 (z = -250, +220, +650)
         for (let i = 0; i < CROSS_AVENUES_Z.length; i++) {
           const ewZ = (CROSS_AVENUES_Z[i] - pz) * SCALE;
-          mmCtx.fillRect(-500 * SCALE, ewZ - 11 * SCALE, 1000 * SCALE, 22 * SCALE);
+          mmCtx.fillRect(-650 * SCALE, ewZ - 11 * SCALE, 1300 * SCALE, 22 * SCALE);
         }
 
-        // 랜드마크 점 (그랜드백화점, 원마운트, 킨텍스)
         for (let i = 0; i < MM_LANDMARKS.length; i++) {
           const lm = MM_LANDMARKS[i];
           mmCtx.fillStyle = lm.c;
           mmCtx.fillRect((lm.x - px) * SCALE - 4, (lm.z - pz) * SCALE - 4, 8, 8);
         }
 
-        // 일반 차량 점
         mmCtx.fillStyle = '#94a3b8';
         for (let i = 0; i < vehicles.length; i++) {
           const vx = (vehicles[i].mesh.position.x - px) * SCALE;
@@ -2996,7 +3069,6 @@
           if (Math.abs(vx) < 95 && Math.abs(vz) < 95) mmCtx.fillRect(vx - 2, vz - 2, 4, 4);
         }
 
-        // 배달 오토바이 점 (위반=빨강, 정상=초록) — 색상별로 묶어서 path 1회씩만 fill
         for (let pass = 0; pass < 2; pass++) {
           mmCtx.fillStyle = pass === 0 ? '#ef4444' : '#22c55e';
           mmCtx.beginPath();
@@ -3016,7 +3088,6 @@
         }
         mmCtx.restore();
 
-        // 중앙 플레이어 화살표
         mmCtx.fillStyle = '#FFD60A';
         mmCtx.beginPath();
         mmCtx.moveTo(CX, CY - 7);
@@ -3040,7 +3111,7 @@
         if (isPhoneRaised) togglePhoneMode(false);
         resetJoystick(); setSprintState(false);
 
-        player.pos.x = 14.5; player.pos.y = 1.68; player.pos.z = -700;
+        player.pos.x = 14.5; player.pos.y = 1.68; player.pos.z = -920;
         player.yaw = Math.PI; player.pitch = -0.02;
 
         if (!scene) return;
@@ -3157,8 +3228,8 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
       }
       function perfSample(raw) {
-        if (raw > 0.25) return; // 탭 전환 등 비정상 프레임 무시
-        if (perfWarm > 0) { perfWarm -= raw; return; } // 셰이더 컴파일/초기 로딩 구간 제외
+        if (raw > 0.25) return;
+        if (perfWarm > 0) { perfWarm -= raw; return; }
         perfAcc += raw; perfN++;
         if (perfN >= 60) {
           const avg = perfAcc / perfN;
@@ -3178,7 +3249,6 @@
 
         const rawDt = clock.getDelta();
         let dt = Math.min(rawDt, 0.05);
-        // 인트로/아웃트로 모달이 화면을 덮고 있을 때는 3D 렌더링 생략 (배터리·발열 절약)
         if (!isPlaying) return;
         if (hitStopTimer > 0) {
           hitStopTimer -= dt;
@@ -3195,7 +3265,6 @@
           if (jaywalkCooldown > 0) jaywalkCooldown -= dt;
           if (weaponCooldownTimer > 0) weaponCooldownTimer = Math.max(0, weaponCooldownTimer - dt);
 
-          // 1) 신호등 갱신
           for (let i = 0; i < trafficLights.length; i++) {
             const tl = trafficLights[i];
             tl.timer += dt;
@@ -3204,7 +3273,6 @@
             else if (tl.state === 'RED' && tl.timer >= 7.0) { tl.state = 'GREEN'; tl.timer = 0; applyTrafficLightVisual(tl); }
           }
 
-          // 2) 입력 및 스태미나
           let inFwd = -joyVec.y;
           let inRight = joyVec.x;
           if (keys['KeyW'] || keys['ArrowUp']) inFwd += 1;
@@ -3223,7 +3291,6 @@
           const stamPct = Math.round(stamina);
           if (stamPct !== _lastStam) { _lastStam = stamPct; staminaBarFill.style.transform = `scaleX(${stamPct / 100})`; }
 
-          // 3) 플레이어 이동 (도보 오픈월드 자유 탐험 vs 탈것 주행)
           if (mountedVehicle) {
             const mv = mountedVehicle;
             const boostMult = activeSprint ? 1.35 : 1.0;
@@ -3253,7 +3320,6 @@
             camera.rotation.y = player.yaw;
             camera.rotation.x = player.pitch - (mv.camBack > 0 ? 0.06 : 0);
 
-            // 차량으로 사물 및 위반 오토바이 들이받아 파괴
             if (Math.abs(mv.speed) > 4.5 && mv.type !== 'BIKE') {
               const hitRadius = mv.type === 'BUS' ? 2.1 : (mv.type === 'MOTO' ? 1.0 : 1.65);
               propsGrid.queryRadius(nextX, nextZ, 8, _nearbyProps);
@@ -3262,7 +3328,7 @@
                 if (prop.broken) continue;
                 if (hyp(prop.x - nextX, prop.z - nextZ) < hitRadius + prop.radius) {
                   prop.broken = true;
-                prop.mesh.matrixAutoUpdate = true;
+                  prop.mesh.matrixAutoUpdate = true;
                   prop.vx = fwdX * (Math.abs(mv.speed) * 0.65) + (Math.random() - 0.5) * 4;
                   prop.vy = 5.5 + Math.random() * 4;
                   prop.vz = fwdZ * (Math.abs(mv.speed) * 0.65) + (Math.random() - 0.5) * 4;
@@ -3275,7 +3341,6 @@
                 }
               }
 
-              // 차량으로 오토바이 들이받기
               for (let i = 0; i < motorcycles.length; i++) {
                 const b = motorcycles[i];
                 if (b.destroyed || b === mv.entity) continue;
@@ -3286,7 +3351,6 @@
                 }
               }
 
-              // 다른 일반 차량 충돌 반발
               for (let i = 0; i < vehicles.length; i++) {
                 const other = vehicles[i];
                 if (other === mv.entity) continue;
@@ -3304,7 +3368,6 @@
               }
             }
           } else {
-            // 도보 오픈월드 이동 (1800 x 900m 자유 이동)
             if (mag > 0.05 && !activeConfrontation) {
               const nf = inFwd / Math.max(1, mag);
               const nr = inRight / Math.max(1, mag);
@@ -3336,7 +3399,6 @@
             camera.rotation.x = player.pitch;
           }
 
-          // 1인칭 무기 뷰모델 흔들림 및 스윙 애니메이션
           if (viewmodelGroup) {
             viewmodelGroup.visible = (!mountedVehicle && !isPhoneRaised);
             const swingOffset = weaponSwingTimer > 0 ? Math.sin((weaponSwingTimer / 0.24) * Math.PI) : 0;
@@ -3358,7 +3420,6 @@
 
           if (isPhoneRaised && _stampZoneId !== zone.id) { _stampZoneId = zone.id; viewfinderStamp.textContent = `2026.12.03 · ${zone.full}`; }
 
-          // 4) 원거리 투사체(폭죽/벽돌 런처) 갱신
           for (let i = projectiles.length - 1; i >= 0; i--) {
             const pr = projectiles[i];
             pr.life -= dt;
@@ -3385,7 +3446,6 @@
             }
           }
 
-          // 5) 근접 탑승 후보 탐색 (매 프레임 객체 생성 없이 비교)
           if (!mountedVehicle) {
             let candType = null, candEnt = null, minD = 5.5;
             for (let i = 0; i < bicycles.length; i++) {
@@ -3408,7 +3468,6 @@
             }
           }
 
-                    // 6) 파괴 사물 & 파편 파티클 갱신
           for (let i = 0; i < destructibles.length; i++) {
             const p = destructibles[i];
             if (!p.broken || !p.mesh.visible) continue;
@@ -3429,7 +3488,6 @@
             if (pt.mesh.position.y < 0.1) { pt.mesh.position.y = 0.1; pt.vy *= -0.35; }
           }
 
-          // 7) 일반 차량 AI (남북/동서 도로 양방향 주행)
           for (let i = vehicles.length - 1; i >= 0; i--) {
             const v = vehicles[i];
             if (v.playerControlled) continue;
@@ -3452,9 +3510,8 @@
               v.mesh.position.x += v.dir * v.currentSpeed * dt;
             }
           }
-          for (let k = 0; k < 3 && vehicles.length < 12; k++) spawnVehicle(); // 프레임당 최대 3회 시도 (무한루프/스파이크 방지)
+          for (let k = 0; k < 3 && vehicles.length < 12; k++) spawnVehicle();
 
-          // 8) 보행자 시민 AI
           for (let i = pedestrians.length - 1; i >= 0; i--) {
             const p = pedestrians[i];
             const dP = hyp(p.group.position.x - player.pos.x, p.group.position.z - player.pos.z);
@@ -3473,12 +3530,10 @@
           }
           while (pedestrians.length < 28) spawnPedestrian();
 
-          // 9) 배달 오토바이 AI (넉백 물리 포함)
           let movingCount = 0;
           for (let i = motorcycles.length - 1; i >= 0; i--) {
             const bike = motorcycles[i];
             if (bike.destroyed) {
-              // 파괴된 오토바이는 3초 뒤 씬/배열에서 제거 (기존: 영구 누적)
               bike.deadTimer = (bike.deadTimer || 0) + dt;
               if (bike.deadTimer > 3 && !(mountedVehicle && mountedVehicle.entity === bike)) {
                 scene.remove(bike.mesh);
@@ -3490,7 +3545,6 @@
             if (mountedVehicle && mountedVehicle.entity === bike) continue;
             if (!bike.isParked) movingCount++;
 
-            // 넉백 물리 감쇠
             if (Math.abs(bike.knockVx) > 0.05 || Math.abs(bike.knockVz) > 0.05) {
               bike.mesh.position.x += bike.knockVx * dt;
               bike.mesh.position.z += bike.knockVz * dt;
@@ -3513,67 +3567,78 @@
               const isAimed = lockedTarget && lockedTarget.type === 'MOTO' && lockedTarget.entity === bike;
               if (dCam < 14.0 && isAimed) {
                 bike.suspicion += dt;
-                bike.alertMark.visible = bike.suspicion >= bike.suspicionThreshold * 0.7;
+                bike.alertMark.visible = bike.suspicion > bike.suspicionThreshold * 0.55;
                 if (bike.suspicion >= bike.suspicionThreshold && !bike.suspicionEvaluated) {
-                  bike.suspicionEvaluated = true; bike.alertMark.visible = false;
+                  bike.suspicionEvaluated = true;
                   if (shouldTriggerConfrontation()) {
-                    bike.suspicion = 0;
-                    triggerConfrontation(bike, '"어? 아까부터 10초 가까이 핸드폰 들고 제 오토바이 계속 찍으시는 거죠? 당장 지워주세요!"');
-                    continue;
+                    triggerConfrontation(bike, bike.isParked ? '"어? 아까부터 제 오토바이 옆에서 핸드폰 들고 계속 보고 계시는데 뭐하시는 거예요?"' : '"어? 아까부터 제 배달 오토바이 계속 찍으시는 거죠? 당장 지워주세요!"');
+                    break;
                   }
                 }
               } else {
-                bike.suspicion = Math.max(0, bike.suspicion - dt * 1.5);
-                if (bike.suspicion < bike.suspicionThreshold * 0.7) bike.alertMark.visible = false;
+                bike.suspicion = Math.max(0, bike.suspicion - dt * 1.4);
+                if (bike.suspicion < bike.suspicionThreshold * 0.4) bike.alertMark.visible = false;
               }
             } else {
-              bike.suspicion = Math.max(0, bike.suspicion - dt * 2.0);
               bike.alertMark.visible = false;
             }
 
             if (bike.isParked) continue;
 
-            const dPlayer = hyp(bike.mesh.position.x - player.pos.x, bike.mesh.position.z - player.pos.z);
-            if (dPlayer > 205) { scene.remove(bike.mesh); motorcycles.splice(i, 1); spawnMotorcycle(); continue; }
+            if (hyp(bike.mesh.position.x - player.pos.x, bike.mesh.position.z - player.pos.z) > 210) {
+              scene.remove(bike.mesh); motorcycles.splice(i, 1); continue;
+            }
 
-            let tSpd = bike.baseSpeed;
-            bike.currentSpeed += (tSpd - bike.currentSpeed) * Math.min(1, dt * 4.0);
+            let targetSpd = bike.baseSpeed;
+            if (bike.violationKey === 'RED_LIGHT') {
+              for (let t = 0; t < trafficLights.length; t++) {
+                const tl = trafficLights[t];
+                if (tl.state === 'RED' && Math.abs(bike.mesh.position.z - tl.z) < 9.5) {
+                  targetSpd = bike.baseSpeed * 1.25;
+                  break;
+                }
+              }
+            }
 
+            bike.currentSpeed += (targetSpd - bike.currentSpeed) * Math.min(1, dt * 4.0);
             if (bike.axis === 'NS') {
               bike.mesh.position.z += bike.dir * bike.currentSpeed * dt;
               if (bike.violationKey === 'RECKLESS_WEAVE') {
-                bike.weavePhase += dt * 3.8;
-                bike.mesh.position.x = (bike.dir === 1 ? -5.6 : 5.6) + Math.sin(bike.weavePhase) * 2.1;
+                bike.weavePhase += dt * 5.2;
+                bike.mesh.position.x = (bike.dir === 1 ? -1 : 1) * (bike.laneOffset + Math.sin(bike.weavePhase) * 2.2);
               }
             } else {
               bike.mesh.position.x += bike.dir * bike.currentSpeed * dt;
+              if (bike.violationKey === 'RECKLESS_WEAVE') {
+                bike.weavePhase += dt * 5.2;
+                bike.mesh.position.z = bike.crossZ + (bike.dir === 1 ? 1 : -1) * (bike.laneOffset + Math.sin(bike.weavePhase) * 2.2);
+              }
             }
           }
-          while (movingCount < 8) { spawnMotorcycle(); movingCount++; }
+          for (let k = 0; k < 2 && movingCount < 8; k++) { spawnMotorcycle(); movingCount++; }
 
           updateTargetingSystems();
 
-          minimapFrameSkip = (minimapFrameSkip + 1) % 3;
-          if (minimapFrameSkip === 0) renderMinimap();
+          minimapFrameSkip++;
+          if (minimapFrameSkip >= 2) { minimapFrameSkip = 0; renderMinimap(); }
         }
 
         renderer.render(scene, camera);
       }
 
       window.addEventListener('resize', () => {
-        if (!camera || !renderer) return;
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (renderer && camera) {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          applyPixelRatio();
+        }
       });
 
-      function boot() {
-        refreshIntroStats();
-        if (initThreeWorld() && renderer) renderer.render(scene, camera); // 인트로 배경용 1프레임
+      refreshIntroStats();
+      if (typeof THREE !== 'undefined') {
+        initThreeWorld();
         if (!loopStarted) { loopStarted = true; animate(); }
       }
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-      else boot();
     })();
   </script>
 </body>
