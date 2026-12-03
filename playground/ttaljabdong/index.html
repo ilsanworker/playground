@@ -51,15 +51,11 @@
     }
     .glass-pill {
       background: rgba(255, 255, 255, 0.92);
- 
- 
       border: 1px solid rgba(255, 255, 255, 0.78);
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
     }
     .glass-dark {
       background: rgba(15, 23, 42, 0.9);
- 
- 
       border: 1px solid rgba(255, 255, 255, 0.18);
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
     }
@@ -88,13 +84,22 @@
     }
     #warp-toggle-btn:active { transform: scale(0.94); }
 
-    /* 레이더 미니맵 */
+    /* 레이더 미니맵 (클릭 시 전체 지도 오픈) */
     #minimap-wrap {
-      pointer-events: auto; position: relative; width: 94px; height: 94px; border-radius: 22px;
-      overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.55);
-      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.35); background: rgba(15, 23, 42, 0.88);
+      pointer-events: auto; cursor: pointer; position: relative; width: 98px; height: 98px; border-radius: 22px;
+      overflow: hidden; border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.35); background: rgba(15, 23, 42, 0.9);
+      transition: transform 0.14s ease, border-color 0.14s ease;
     }
+    #minimap-wrap:hover { border-color: #FFD60A; transform: scale(1.03); }
+    #minimap-wrap:active { transform: scale(0.95); }
     #minimap-canvas { width: 100%; height: 100%; display: block; }
+    .minimap-badge {
+      position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.85); color: #FFD60A; font-size: 9px; font-weight: 800;
+      padding: 1px 6px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+      border: 1px solid rgba(255, 214, 10, 0.35);
+    }
 
     .hud-right-col { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .hud-right-actions { display: flex; align-items: center; gap: 5px; pointer-events: auto; }
@@ -112,7 +117,7 @@
     #warp-menu {
       position: fixed; top: calc(max(env(safe-area-inset-top, 10px), 10px) + 74px); left: 12px;
       z-index: 48; display: none; flex-direction: column; gap: 4px; padding: 8px; border-radius: 20px;
-      width: 215px; pointer-events: auto;
+      width: 230px; pointer-events: auto;
     }
     #warp-menu.open { display: flex; }
     .warp-item {
@@ -120,6 +125,25 @@
       color: #f8fafc; background: rgba(255, 255, 255, 0.08); transition: background 0.12s ease;
     }
     .warp-item:hover, .warp-item:active { background: #1e90ff; }
+
+    /* 전체 지도 (Full World Map) 모달 */
+    #worldmap-modal {
+      position: fixed; inset: 0; z-index: 8800; display: none;
+      align-items: center; justify-content: center; padding: 14px;
+      background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+    #worldmap-modal.open { display: flex; }
+    .worldmap-card {
+      width: 100%; max-width: 520px; background: #0f172a;
+      border: 1.5px solid rgba(255, 255, 255, 0.22); border-radius: 28px; padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); color: #f8fafc;
+    }
+    #fullmap-canvas {
+      width: 100%; aspect-ratio: 1 / 1.18; max-height: 62vh;
+      border-radius: 18px; background: #0b1120; border: 1px solid rgba(148, 163, 184, 0.3);
+      cursor: crosshair; display: block;
+    }
 
     /* 구역 진입 배너 & 토스트 */
     #zone-banner {
@@ -419,20 +443,49 @@
         </button>
         <button id="end-game-btn" type="button" class="glass-dark">게임 종료</button>
       </div>
-      <!-- 실시간 일산 오픈월드 레이더 미니맵 -->
-      <div id="minimap-wrap" title="일산 오픈월드 레이더">
-        <canvas id="minimap-canvas" width="188" height="188"></canvas>
+      <!-- 실시간 일산 오픈월드 레이더 미니맵 (누르면 전체 지도 오픈) -->
+      <div id="minimap-wrap" title="클릭하여 일산 전체 지도 열기 (M)">
+        <canvas id="minimap-canvas" width="196" height="196"></canvas>
+        <span class="minimap-badge">🗺️ 전체지도</span>
       </div>
     </div>
   </header>
 
+  <!-- 일산 전체 지도 모달 -->
+  <section id="worldmap-modal">
+    <div class="worldmap-card">
+      <div class="flex items-center justify-between mb-2.5">
+        <div>
+          <div class="text-[10px] font-extrabold text-[#1e90ff] tracking-wider uppercase">ILSAN OPENWORLD GRID · 24 INTERSECTIONS</div>
+          <h3 class="text-lg font-black text-white leading-tight">일산서구·일산동구 전체 도로 지도</h3>
+        </div>
+        <button id="close-worldmap-btn" type="button" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white font-black text-sm flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <canvas id="fullmap-canvas" width="600" height="700"></canvas>
+
+      <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-300">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#FFD60A] inline-block"></span> 내 위치</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> 위반 오토바이</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> 일반 이륜차</span>
+        </div>
+        <span class="text-[#A7D8F2]">💡 지도 위 도로를 누르면 즉시 이동!</span>
+      </div>
+    </div>
+  </section>
+
   <!-- 구역 빠른 이동 메뉴 -->
   <div id="warp-menu" class="glass-dark">
-    <div class="text-[10px] font-bold text-slate-400 px-2 py-0.5">일산 오픈월드 빠른 이동 (2400×1200m)</div>
-    <button type="button" class="warp-item" data-x="14.5" data-z="-920">🏫 후곡마을 학원가 (북부)</button>
+    <div class="text-[10px] font-bold text-slate-400 px-2 py-0.5">일산 격자형 24개 교차로 빠른 이동</div>
+    <button type="button" class="warp-item" data-x="14.5" data-z="-920">🏫 후곡마을 학원가 사거리</button>
+    <button type="button" class="warp-item" data-x="-340" data-z="-640">🏘️ 문촌마을 · 일산로 교차로</button>
     <button type="button" class="warp-item" data-x="14.5" data-z="-340">🏬 주엽역 · 그랜드백화점 사거리</button>
-    <button type="button" class="warp-item" data-x="-340" data-z="-340">🏘️ 문촌마을 · 강선마을 주거단지</button>
-    <button type="button" class="warp-item" data-x="14.5" data-z="240">🌊 원마운트 · 일산호수공원 대로</button>
+    <button type="button" class="warp-item" data-x="-170" data-z="240">🌊 일산호수공원 · 호수로 사거리</button>
+    <button type="button" class="warp-item" data-x="14.5" data-z="240">🎢 원마운트 · 호수공원대로 사거리</button>
+    <button type="button" class="warp-item" data-x="280" data-z="530">🏢 대화역 · 백마로 교차로</button>
     <button type="button" class="warp-item" data-x="14.5" data-z="820">🏛️ 킨텍스(KINTEX) 제1·2전시장</button>
   </div>
 
@@ -586,14 +639,14 @@
       </div>
 
       <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-100 text-sky-700 text-[11px] font-extrabold mb-2">
-        <span></span> <span>대한민국 대표 딸배 잡는 동아리</span>
+        <span>대한민국 대표 딸배 잡는 동아리</span>
       </div>
 
       <h1 class="text-4xl font-black tracking-tight text-slate-900 mb-1">딸잡동 - 일산편</h1>
       <p class="text-xs font-semibold text-slate-500 mb-3 leading-relaxed">
-        딸잡동 회장의 대표 헌팅 장소를 누비며 <strong class="text-slate-800">후면 번호판 채증</strong> 또는 <strong class="text-red-600">무기 선택 현장 제압</strong>으로 딸배를 소탕하세요!
+        24개 교차로가 얽힌 일산 신도시 곳곳을 누비며 <strong class="text-slate-800">후면 번호판 채증</strong> 또는 <strong class="text-red-600">무기 선택 현장 제압</strong>으로 딸배를 소탕하세요!
       </p>
-      <p>2년 동안 누적 400개 이상의 딸배 헌터 경험가진 딸잡동 회장 경험 바탕으로 만든 게임으로 함께 딸배 잡아봐요~!</p>
+      <p class="text-xs font-semibold text-slate-600 mb-3">2년 동안 누적 400개 이상의 딸배 헌터 경험을 가진 딸잡동 회장 경험 바탕으로 만든 게임으로 함께 딸배 잡아봐요~!</p>
 
       <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-3.5 mb-3 shadow-lg text-left">
         <div class="flex items-center justify-between mb-2">
@@ -622,10 +675,10 @@
           </button>
         </div>
         <div class="text-[11px] font-bold text-slate-700 bg-white border border-slate-200/70 rounded-xl px-2.5 py-1.5">
-          ⚾ <strong>무기 선택 격파(1~4키):</strong> 야구배트 · 쇠파이프 · 폭죽런처로 <strong>위반 오토바이</strong>를 파괴하면 <strong>+300~600P</strong> 보너스! (준법 차량·시민 타격 시 -200P)
+          🗺️ <strong>24개 사거리 & 전체 지도(M키):</strong> 미니맵을 누르면 일산 전체 도로망 지도가 열리며 원하는 구역으로 즉시 이동할 수 있습니다!
         </div>
         <div class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 rounded-xl px-2.5 py-1.5">
-          🚗 <strong>탈것 뺏어 타기(F키):</strong> 자전거·오토바이·차량·버스를 타고 교차로와 대로변 사물을 들이받으며 질주!
+          🚗 <strong>탈것 뺏어 타기(F키):</strong> 자전거·오토바이·차량·버스를 타고 4×6 격자형 대로를 마음껏 코너링!
         </div>
       </div>
 
@@ -701,9 +754,7 @@
     (function () {
       'use strict';
 
-      // 2D 거리: Math.hypot 은 느리므로 sqrt 기반으로 대체
       const hyp = (a, b) => Math.sqrt(a * a + b * b);
-      // 값이 바뀔 때만 DOM 갱신
       function setText(el, t) { if (el._t !== t) { el._t = t; el.textContent = t; } }
 
       // =========================================================================
@@ -756,7 +807,7 @@
       }
 
       // =========================================================================
-      // 2. Web Audio API 합성 효과음 시스템 (셔터 · 배트/쇠파이프 타격 · 폭발 · 경적)
+      // 2. Web Audio API 합성 효과음 시스템
       // =========================================================================
       class SoundFX {
         constructor() {
@@ -905,7 +956,7 @@
       const sfx = new SoundFX();
 
       // =========================================================================
-      // 3. 12종 도로교통법 위반 정의 & 2400x1200m 다중 도로 그리드 월드 정의
+      // 3. 12종 도로교통법 위반 정의 & 4×6 격자형 다중 교차로(24개 사거리) 일산 월드
       // =========================================================================
       const VIOLATIONS = {
         PLATE_OBSCURED: { key: 'PLATE_OBSCURED', name: '번호판 고의 가림·훼손', law: '자동차관리법 제10조 · 과태료 50만원 이상 / 형사처벌', points: 500, takedownBonus: 600, reticleText: '🚨 번호판 고의 가림 (+500P)' },
@@ -929,20 +980,18 @@
         { id: 3, name: '폭죽/벽돌 런처', icon: '🧨', damage: 100, range: 65.0, cooldown: 0.75, knockback: 14.0, isRanged: true }
       ];
 
-      // 2400m x 1200m 다중 도로망 정의 (남북 2400m, 동서 1200m 확장)
-      // 남북 메인 축: 중앙로 (x = 0, z: -1200 ~ +1200)
-      // 동서 교차 대로 3개:
-      //   1) 주엽역로 (z = -340, x: -600 ~ +600)
-      //   2) 원마운트·호수공원대로 (z = +240, x: -600 ~ +600)
-      //   3) 킨텍스로 (z = +820, x: -600 ~ +600)
+      // 2400m x 1200m 바둑판형 다중 교차로 도로망 정의 (남북 4개 대로 × 동서 6개 대로 = 24개 사거리!)
       const WORLD_MIN_X = -600, WORLD_MAX_X = 600;
       const WORLD_MIN_Z = -1200, WORLD_MAX_Z = 1200;
-      const CROSS_AVENUES_Z = [-340, 240, 820];
+      const NS_AVENUES_X = [-340, -170, 0, 280];
+      const CROSS_AVENUES_Z = [-920, -640, -340, 240, 530, 820];
       const ROAD_HALF_W = 11.0;
       const SIDEWALK_OUTER = 21.0;
 
       function isOnRoadSurface(x, z) {
-        if (Math.abs(x) <= ROAD_HALF_W) return true;
+        for (let i = 0; i < NS_AVENUES_X.length; i++) {
+          if (Math.abs(x - NS_AVENUES_X[i]) <= ROAD_HALF_W) return true;
+        }
         for (let i = 0; i < CROSS_AVENUES_Z.length; i++) {
           if (Math.abs(z - CROSS_AVENUES_Z[i]) <= ROAD_HALF_W) return true;
         }
@@ -951,7 +1000,9 @@
 
       function isOnSidewalkSurface(x, z) {
         if (isOnRoadSurface(x, z)) return false;
-        if (Math.abs(x) <= SIDEWALK_OUTER) return true;
+        for (let i = 0; i < NS_AVENUES_X.length; i++) {
+          if (Math.abs(x - NS_AVENUES_X[i]) <= SIDEWALK_OUTER) return true;
+        }
         for (let i = 0; i < CROSS_AVENUES_Z.length; i++) {
           if (Math.abs(z - CROSS_AVENUES_Z[i]) <= SIDEWALK_OUTER) return true;
         }
@@ -961,6 +1012,7 @@
       const ZONES = {
         MUNCHON: { id: 'MUNCHON', short: '문촌·강선마을 단지', full: '경기도 고양시 일산서구 주엽동 문촌·강선마을' },
         LAKEPARK: { id: 'LAKEPARK', short: '일산호수공원 산책로', full: '경기도 고양시 일산동구 장항동 일산호수공원' },
+        DAEHWA: { id: 'DAEHWA', short: '대화역 · 백마로 상권', full: '경기도 고양시 일산서구 대화동 대화역 사거리' },
         KINTEX_WEST: { id: 'KINTEX_WEST', short: '킨텍스 야외전시광장', full: '경기도 고양시 일산서구 대화동 킨텍스 광장' },
         HUGOK: { id: 'HUGOK', short: '후곡마을 학원가', full: '경기도 고양시 일산서구 일산동 후곡마을 학원가' },
         JUYEOP: { id: 'JUYEOP', short: '주엽역 · 그랜드백화점', full: '경기도 고양시 일산서구 주엽역 그랜드백화점 일산점' },
@@ -968,7 +1020,8 @@
         KINTEX: { id: 'KINTEX', short: '킨텍스 제1·2전시장', full: '경기도 고양시 일산서구 킨텍스(KINTEX) 전시장' }
       };
       function getIlsanZone(x, z) {
-        if (Math.abs(x) > 135) {
+        if (x > 140) return ZONES.DAEHWA;
+        if (x < -90) {
           if (z < -40) return ZONES.MUNCHON;
           if (z < 520) return ZONES.LAKEPARK;
           return ZONES.KINTEX_WEST;
@@ -1295,7 +1348,6 @@
         return tex;
       }
 
-      // 실제 일산 건물 외벽 텍스처 생성기 (상가 유리창/간판띠, 아파트 창문/발코니, 전시장 패널)
       function makeBuildingFacadeTexture(key, wallHex, trimHex, winHex, rows, cols, hasShopGround) {
         if (TexPool[key]) return TexPool[key];
         const c = document.createElement('canvas');
@@ -1313,7 +1365,6 @@
 
         for (let r = 0; r < rows; r++) {
           const y0 = topY + r * cellH;
-          // 층간 몰딩 / 난간 띠
           ctx.fillStyle = trimHex;
           ctx.fillRect(0, y0 + cellH - Math.max(4, cellH * 0.14), 512, Math.max(4, cellH * 0.14));
 
@@ -1330,7 +1381,6 @@
         }
 
         if (hasShopGround) {
-          // 1층 상가 스트립 및 간판 컬러 띠
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(16, 434, 480, 62);
           const shopColors = ['#0284c7', '#16a34a', '#ea580c', '#7c3aed', '#0d9488'];
@@ -1405,12 +1455,10 @@
       let loopStarted = false;
       let screenShake = 0;
 
-      // 타게팅 UI 변경 감지 캐시
       let _retCls = '', _shutterReady = false, _wxCls = '', _hpShown = false, _hpPct = -1;
       let _lastStam = 100, _stampZoneId = '';
       const _lockObj = { type: null, entity: null };
 
-      // 적응형 해상도 (프레임이 느리면 단계적으로 해상도를 낮춤 — 올리지는 않아 깜빡임 방지)
       const MIN_PR = 0.75;
       let curPR = 1, perfAcc = 0, perfN = 0, perfWarm = 2.5;
 
@@ -1427,7 +1475,7 @@
 
       const player = {
         pos: { x: 14.5, y: 1.68, z: -920 },
-        yaw: Math.PI, // 북쪽(-Z)에서 남쪽(+Z: 주엽->원마운트->킨텍스) 방향 바라봄
+        yaw: Math.PI,
         pitch: -0.02,
         bobPhase: 0
       };
@@ -1435,6 +1483,12 @@
       const canvas = document.getElementById('game-canvas');
       const minimapCanvas = document.getElementById('minimap-canvas');
       const mmCtx = minimapCanvas.getContext('2d', { alpha: false });
+      const minimapWrap = document.getElementById('minimap-wrap');
+
+      const worldmapModal = document.getElementById('worldmap-modal');
+      const closeWorldmapBtn = document.getElementById('close-worldmap-btn');
+      const fullmapCanvas = document.getElementById('fullmap-canvas');
+      const fmCtx = fullmapCanvas.getContext('2d', { alpha: false });
 
       const hudScoreEl = document.getElementById('hud-score');
       const hudBestEl = document.getElementById('hud-best');
@@ -1538,6 +1592,18 @@
         toastTimer = setTimeout(() => captureToast.classList.remove('show'), 2900);
       }
 
+      function warpPlayerTo(wx, wz) {
+        const clampedX = Math.max(WORLD_MIN_X + 16, Math.min(WORLD_MAX_X - 16, wx));
+        const clampedZ = Math.max(WORLD_MIN_Z + 16, Math.min(WORLD_MAX_Z - 16, wz));
+        player.pos.x = clampedX;
+        player.pos.z = clampedZ;
+        player.pos.y = isOnRoadSurface(clampedX, clampedZ) ? 1.54 : 1.68;
+        if (mountedVehicle) {
+          mountedVehicle.entity.mesh.position.set(clampedX, isOnRoadSurface(clampedX, clampedZ) ? 0.0 : 0.16, clampedZ);
+        }
+        showZoneBanner(getIlsanZone(clampedX, clampedZ).short);
+      }
+
       // 구역 빠른 이동 메뉴
       warpToggleBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1548,15 +1614,50 @@
           e.stopPropagation();
           const wx = parseFloat(btn.getAttribute('data-x'));
           const wz = parseFloat(btn.getAttribute('data-z'));
-          player.pos.x = wx;
-          player.pos.z = wz;
-          player.pos.y = 1.68;
-          if (mountedVehicle) {
-            mountedVehicle.entity.mesh.position.set(wx, 0.16, wz);
-          }
+          warpPlayerTo(wx, wz);
           warpMenu.classList.remove('open');
-          showZoneBanner(getIlsanZone(wx, wz).short);
         });
+      });
+
+      // 전체 지도 모달 열기/닫기 및 지도 클릭 이동
+      let isWorldMapOpen = false;
+      function toggleWorldMap(forceState) {
+        isWorldMapOpen = typeof forceState === 'boolean' ? forceState : !isWorldMapOpen;
+        if (isWorldMapOpen) {
+          warpMenu.classList.remove('open');
+          resetJoystick();
+          setSprintState(false);
+          worldmapModal.classList.add('open');
+          renderFullWorldMap();
+        } else {
+          worldmapModal.classList.remove('open');
+        }
+      }
+
+      minimapWrap.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!isPlaying || activeConfrontation) return;
+        sfx.init();
+        toggleWorldMap(true);
+      });
+      closeWorldmapBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleWorldMap(false);
+      });
+      worldmapModal.addEventListener('click', (e) => {
+        if (e.target === worldmapModal) toggleWorldMap(false);
+      });
+
+      fullmapCanvas.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rect = fullmapCanvas.getBoundingClientRect();
+        const u = (e.clientX - rect.left) / rect.width;
+        const v = (e.clientY - rect.top) / rect.height;
+        const worldX = WORLD_MIN_X + u * (WORLD_MAX_X - WORLD_MIN_X);
+        const worldZ = WORLD_MIN_Z + v * (WORLD_MAX_Z - WORLD_MIN_Z);
+        sfx.success();
+        warpPlayerTo(worldX, worldZ);
+        toggleWorldMap(false);
       });
 
       muteBtn.addEventListener('click', (e) => { e.stopPropagation(); sfx.init(); muteIcon.textContent = sfx.toggleMute() ? '🔇' : '🔊'; });
@@ -1566,7 +1667,7 @@
       document.getElementById('confirm-guide-btn').addEventListener('click', (e) => { e.stopPropagation(); guideModal.style.display = 'none'; });
 
       // =========================================================================
-      // 7. 2400x1200m 일산 오픈월드 구축 & 1인칭 무기 뷰모델
+      // 7. 2400x1200m 격자형 24개 교차로 일산 오픈월드 구축 & 1인칭 무기 뷰모델
       // =========================================================================
       let renderer = null, scene = null, camera = null, clock = null;
       let viewmodelGroup = null;
@@ -1609,7 +1710,6 @@
         viewmodelGroup = new THREE.Group();
         viewmodelGroup.position.set(0.32, -0.34, -0.52);
 
-        // 0: 스마트폰 (Camera 핸드폰)
         const phoneG = new THREE.Group();
         const pBody = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.21, 0.015), MatPool.tire);
         const pScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.098, 0.19), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
@@ -1619,7 +1719,6 @@
         viewmodelGroup.add(phoneG);
         vmMeshes[0] = phoneG;
 
-        // 1: 알루미늄 야구배트
         const batG = new THREE.Group();
         const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.24, 8), MatPool.tire);
         grip.position.y = 0.12;
@@ -1631,7 +1730,6 @@
         viewmodelGroup.add(batG);
         vmMeshes[1] = batG;
 
-        // 2: 공사장 쇠파이프
         const pipeG = new THREE.Group();
         const pShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.78, 8), MatPool.pipeRust);
         pShaft.position.y = 0.38;
@@ -1643,7 +1741,6 @@
         viewmodelGroup.add(pipeG);
         vmMeshes[2] = pipeG;
 
-        // 3: 폭죽/벽돌 런처
         const launcherG = new THREE.Group();
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.65, 10), MatPool.hydrantRed);
         tube.rotation.x = Math.PI / 2;
@@ -1760,23 +1857,15 @@
         return { group, riderGroup, alertMark: alertGroup, plateNum };
       }
 
-      // 남북(NS) 및 동서(EW) 도로 모두 지원하는 배달 오토바이 스폰
+      // 4개 남북 대로 + 6개 동서 대로 전체에서 스폰 & 교차로 회전 지원
       function spawnMotorcycle() {
         if (!scene) return;
         const movingKeys = ['PLATE_OBSCURED', 'PLATE_MISSING', 'CENTER_LINE', 'RED_LIGHT', 'CROSSWALK_OBSTRUCT', 'SIDEWALK_RIDE', 'BUS_LANE', 'RECKLESS_WEAVE', 'NO_HELMET'];
-        const violationKey = Math.random() < 0.82 ? movingKeys[Math.floor(Math.random() * movingKeys.length)] : null;
+        const violationKey = Math.random() < 0.84 ? movingKeys[Math.floor(Math.random() * movingKeys.length)] : null;
         const built = buildScooterMesh(violationKey, false);
 
-        let axis = 'NS';
-        let crossZ = 0;
-        for (let i = 0; i < CROSS_AVENUES_Z.length; i++) {
-          if (Math.abs(player.pos.z - CROSS_AVENUES_Z[i]) < 85 && Math.random() < 0.48) {
-            axis = 'EW';
-            crossZ = CROSS_AVENUES_Z[i];
-            break;
-          }
-        }
-
+        const axis = Math.random() < 0.5 ? 'NS' : 'EW';
+        let roadCoord = 0;
         const dir = Math.random() < 0.5 ? 1 : -1;
         let laneOffset = 5.8;
         let yPos = 0.0;
@@ -1786,13 +1875,22 @@
         else if (violationKey === 'RECKLESS_WEAVE') { laneOffset = 4.8; }
 
         if (axis === 'NS') {
-          const laneX = (dir === 1 ? -1 : 1) * laneOffset;
-          const spawnZ = Math.max(WORLD_MIN_Z + 30, Math.min(WORLD_MAX_Z - 30, player.pos.z + (dir === 1 ? -115 - Math.random() * 50 : 115 + Math.random() * 50)));
+          // 플레이어 근처 남북 도로 우선 선택
+          const nearNS = NS_AVENUES_X.filter(ax => Math.abs(ax - player.pos.x) < 260);
+          const pool = nearNS.length > 0 ? nearNS : NS_AVENUES_X;
+          roadCoord = pool[Math.floor(Math.random() * pool.length)];
+
+          const laneX = roadCoord + (dir === 1 ? -1 : 1) * laneOffset;
+          const spawnZ = Math.max(WORLD_MIN_Z + 30, Math.min(WORLD_MAX_Z - 30, player.pos.z + (dir === 1 ? -110 - Math.random() * 55 : 110 + Math.random() * 55)));
           built.group.position.set(laneX, yPos, spawnZ);
           built.group.rotation.y = dir === 1 ? Math.PI : 0;
         } else {
-          const laneZ = crossZ + (dir === 1 ? 1 : -1) * laneOffset;
-          const spawnX = Math.max(WORLD_MIN_X + 30, Math.min(WORLD_MAX_X - 30, player.pos.x + (dir === 1 ? -115 - Math.random() * 50 : 115 + Math.random() * 50)));
+          const nearEW = CROSS_AVENUES_Z.filter(cz => Math.abs(cz - player.pos.z) < 260);
+          const pool = nearEW.length > 0 ? nearEW : CROSS_AVENUES_Z;
+          roadCoord = pool[Math.floor(Math.random() * pool.length)];
+
+          const laneZ = roadCoord + (dir === 1 ? 1 : -1) * laneOffset;
+          const spawnX = Math.max(WORLD_MIN_X + 30, Math.min(WORLD_MAX_X - 30, player.pos.x + (dir === 1 ? -110 - Math.random() * 55 : 110 + Math.random() * 55)));
           built.group.position.set(spawnX, yPos, laneZ);
           built.group.rotation.y = dir === 1 ? -Math.PI / 2 : Math.PI / 2;
         }
@@ -1803,10 +1901,10 @@
           : (13.5 + Math.random() * 6.5);
 
         motorcycles.push({
-          kind: 'MOTO', axis, crossZ, mesh: built.group, riderGroup: built.riderGroup, alertMark: built.alertMark,
+          kind: 'MOTO', axis, roadCoord, mesh: built.group, riderGroup: built.riderGroup, alertMark: built.alertMark,
           plateNum: built.plateNum, violationKey, isParked: false, dir, baseSpeed, currentSpeed: baseSpeed,
-          laneOffset, weavePhase: Math.random() * 6.28, captured: false, destroyed: false,
-          hp: 100, maxHp: 100, knockVx: 0, knockVz: 0,
+          laneOffset, weavePhase: Math.random() * 6.28, turnCooldown: 0,
+          captured: false, destroyed: false, hp: 100, maxHp: 100, knockVx: 0, knockVz: 0,
           suspicion: 0, suspicionThreshold: 7.0 + Math.random() * 3.0, suspicionEvaluated: false, confronting: false
         });
       }
@@ -1819,29 +1917,28 @@
           { x: 12.2, z: -920, rotY: Math.PI, v: 'PARKED_CROSSWALK' },
           { x: 9.6, z: -820, rotY: 0, v: null },
           { x: -13.6, z: -720, rotY: 0.15, v: 'PLATE_OBSCURED' },
+          // 일산로 & 문촌마을 교차로 (-640, -340)
+          { x: -326.2, z: -660, rotY: 0.1, v: 'PARKED_SIDEWALK' },
+          { x: -353.8, z: -360, rotY: Math.PI, v: 'PLATE_MISSING' },
+          { x: -156.2, z: -320, rotY: 0, v: 'PARKED_CROSSWALK' },
           // 주엽역 & 그랜드백화점 (-600 ~ -60)
           { x: 13.8, z: -480, rotY: Math.PI, v: 'PARKED_SIDEWALK' },
           { x: 12.2, z: -365, rotY: 0.1, v: 'PARKED_CROSSWALK' },
           { x: 12.6, z: -300, rotY: Math.PI, v: 'PARKED_HYDRANT_BUS' },
           { x: 14.2, z: -160, rotY: 0.2, v: 'PARKED_SIDEWALK' },
-          { x: 9.6, z: -90, rotY: Math.PI, v: null },
-          // 주엽역로 동서 교차로 (z = -340)
           { x: -150, z: -326.2, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' },
-          { x: -335, z: -353.8, rotY: -Math.PI / 2, v: 'PLATE_MISSING' },
           { x: 170, z: -326.2, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' },
-          { x: 360, z: -353.8, rotY: -Math.PI / 2, v: 'PARKED_HYDRANT_BUS' },
+          { x: 293.8, z: -320, rotY: Math.PI, v: 'PARKED_HYDRANT_BUS' },
           // 원마운트 & 호수공원 (0 ~ 500)
           { x: 13.8, z: 80, rotY: 0.1, v: 'PARKED_SIDEWALK' },
           { x: 12.2, z: 215, rotY: Math.PI, v: 'PARKED_CROSSWALK' },
           { x: 13.9, z: 310, rotY: 0, v: 'PLATE_OBSCURED' },
-          { x: -13.8, z: 420, rotY: Math.PI, v: 'PARKED_SIDEWALK' },
-          // 호수공원대로 동서 축 (z = 240)
+          { x: -156.2, z: 220, rotY: Math.PI, v: 'PARKED_SIDEWALK' },
           { x: -240, z: 253.8, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' },
-          { x: 240, z: 226.2, rotY: -Math.PI / 2, v: 'PARKED_HYDRANT_BUS' },
+          { x: 293.8, z: 510, rotY: 0.2, v: 'PARKED_CROSSWALK' },
           // 킨텍스 (560 ~ 1080)
           { x: 13.8, z: 620, rotY: 0.2, v: 'PARKED_SIDEWALK' },
           { x: 12.2, z: 795, rotY: Math.PI, v: 'PARKED_CROSSWALK' },
-          { x: 9.6, z: 910, rotY: 0, v: null },
           { x: 14.0, z: 1020, rotY: Math.PI, v: 'PLATE_MISSING' },
           { x: -220, z: 833.8, rotY: Math.PI / 2, v: 'PARKED_SIDEWALK' }
         ];
@@ -1855,7 +1952,7 @@
           scene.add(built.group);
 
           motorcycles.push({
-            kind: 'MOTO', axis: 'NS', crossZ: 0, mesh: built.group, riderGroup: built.riderGroup, alertMark: built.alertMark,
+            kind: 'MOTO', axis: 'NS', roadCoord: 0, mesh: built.group, riderGroup: built.riderGroup, alertMark: built.alertMark,
             plateNum: built.plateNum, violationKey: enforcedV, isParked: true,
             dir: Math.cos(s.rotY) >= 0 ? -1 : 1, baseSpeed: 0, currentSpeed: 0, laneOffset: Math.abs(s.x), weavePhase: 0,
             captured: false, destroyed: false, hp: 100, maxHp: 100, knockVx: 0, knockVz: 0,
@@ -1869,9 +1966,10 @@
         const bikeSpots = [
           { x: 12.6, z: -905, rotY: 0.2 },
           { x: 12.8, z: -358, rotY: Math.PI },
-          { x: -320, z: -326.5, rotY: Math.PI / 2 },
+          { x: -326.5, z: -320, rotY: 0 },
           { x: 12.5, z: 225, rotY: 0.1 },
-          { x: -210, z: 253.5, rotY: -Math.PI / 2 },
+          { x: -156.5, z: 253.5, rotY: -Math.PI / 2 },
+          { x: 292.8, z: 545, rotY: 0 },
           { x: 12.8, z: 805, rotY: 0 }
         ];
         bikeSpots.forEach(b => {
@@ -1913,21 +2011,19 @@
         const type = r < 0.24 ? 'BUS' : (r < 0.58 ? 'SUV' : 'SEDAN');
         const mesh = buildCarMesh(type);
 
-        let axis = 'NS';
-        let crossZ = 0;
-        for (let i = 0; i < CROSS_AVENUES_Z.length; i++) {
-          if (Math.abs(player.pos.z - CROSS_AVENUES_Z[i]) < 85 && Math.random() < 0.5) {
-            axis = 'EW'; crossZ = CROSS_AVENUES_Z[i]; break;
-          }
-        }
-
+        const axis = Math.random() < 0.5 ? 'NS' : 'EW';
+        let roadCoord = 0;
         const dir = Math.random() < 0.5 ? 1 : -1;
         const laneOffset = type === 'BUS' ? 1.85 : (Math.random() < 0.55 ? 4.8 : 7.5);
         const baseSpeed = type === 'BUS' ? (10.5 + Math.random() * 2.5) : (13.5 + Math.random() * 4.5);
 
         if (axis === 'NS') {
-          const laneX = (dir === 1 ? -1 : 1) * laneOffset;
-          const spawnZ = Math.max(WORLD_MIN_Z + 30, Math.min(WORLD_MAX_Z - 30, player.pos.z + (dir === 1 ? -125 - Math.random() * 55 : 125 + Math.random() * 55)));
+          const nearNS = NS_AVENUES_X.filter(ax => Math.abs(ax - player.pos.x) < 260);
+          const pool = nearNS.length > 0 ? nearNS : NS_AVENUES_X;
+          roadCoord = pool[Math.floor(Math.random() * pool.length)];
+
+          const laneX = roadCoord + (dir === 1 ? -1 : 1) * laneOffset;
+          const spawnZ = Math.max(WORLD_MIN_Z + 30, Math.min(WORLD_MAX_Z - 30, player.pos.z + (dir === 1 ? -120 - Math.random() * 55 : 120 + Math.random() * 55)));
           for (let i = 0; i < vehicles.length; i++) {
             const v = vehicles[i];
             if (v.axis === 'NS' && v.dir === dir && Math.abs(v.mesh.position.x - laneX) < 1.5 && Math.abs(v.mesh.position.z - spawnZ) < 18) return;
@@ -1935,8 +2031,12 @@
           mesh.position.set(laneX, 0, spawnZ);
           mesh.rotation.y = dir === 1 ? Math.PI : 0;
         } else {
-          const laneZ = crossZ + (dir === 1 ? 1 : -1) * laneOffset;
-          const spawnX = Math.max(WORLD_MIN_X + 30, Math.min(WORLD_MAX_X - 30, player.pos.x + (dir === 1 ? -125 - Math.random() * 55 : 125 + Math.random() * 55)));
+          const nearEW = CROSS_AVENUES_Z.filter(cz => Math.abs(cz - player.pos.z) < 260);
+          const pool = nearEW.length > 0 ? nearEW : CROSS_AVENUES_Z;
+          roadCoord = pool[Math.floor(Math.random() * pool.length)];
+
+          const laneZ = roadCoord + (dir === 1 ? 1 : -1) * laneOffset;
+          const spawnX = Math.max(WORLD_MIN_X + 30, Math.min(WORLD_MAX_X - 30, player.pos.x + (dir === 1 ? -120 - Math.random() * 55 : 120 + Math.random() * 55)));
           for (let i = 0; i < vehicles.length; i++) {
             const v = vehicles[i];
             if (v.axis === 'EW' && v.dir === dir && Math.abs(v.mesh.position.z - laneZ) < 1.5 && Math.abs(v.mesh.position.x - spawnX) < 18) return;
@@ -1945,15 +2045,21 @@
           mesh.rotation.y = dir === 1 ? -Math.PI / 2 : Math.PI / 2;
         }
         scene.add(mesh);
-        vehicles.push({ kind: type, axis, crossZ, mesh, type, dir, laneOffset, baseSpeed, currentSpeed: baseSpeed, length: type === 'BUS' ? 7.8 : 4.4 });
+        vehicles.push({ kind: type, axis, roadCoord, mesh, type, dir, laneOffset, baseSpeed, currentSpeed: baseSpeed, turnCooldown: 0, length: type === 'BUS' ? 7.8 : 4.4 });
       }
 
       function spawnPedestrian() {
         if (!scene) return;
         const side = Math.random() < 0.65 ? 1 : -1;
         const z = Math.max(WORLD_MIN_Z + 20, Math.min(WORLD_MAX_Z - 20, player.pos.z + (Math.random() * 190 - 95)));
-        const baseX = Math.max(WORLD_MIN_X + 20, Math.min(WORLD_MAX_X - 20, player.pos.x + (Math.random() * 70 - 35)));
-        const snapX = Math.abs(baseX) < SIDEWALK_OUTER ? side * (12.5 + Math.random() * 6.5) : baseX;
+        let baseX = Math.max(WORLD_MIN_X + 20, Math.min(WORLD_MAX_X - 20, player.pos.x + (Math.random() * 70 - 35)));
+        // 도로 위 스폰 방지
+        for (let i = 0; i < NS_AVENUES_X.length; i++) {
+          if (Math.abs(baseX - NS_AVENUES_X[i]) < SIDEWALK_OUTER) {
+            baseX = NS_AVENUES_X[i] + side * (12.5 + Math.random() * 6.5);
+            break;
+          }
+        }
         const dir = Math.random() < 0.5 ? 1 : -1;
 
         const g = new THREE.Group();
@@ -1973,19 +2079,18 @@
         alertGroup.position.set(0, 1.92, 0); alertGroup.visible = false;
         g.add(alertGroup);
 
-        g.position.set(snapX, 0.16, z);
+        g.position.set(baseX, 0.16, z);
         g.rotation.y = dir === 1 ? 0 : Math.PI;
         scene.add(g);
 
         pedestrians.push({
           group: g, leftLeg: lLeg, rightLeg: rLeg, leftArm: lArm, rightArm: rArm, alertMark: alertGroup,
-          side, baseX: snapX, currentX: snapX, dir, speed: 1.2 + Math.random() * 0.75, walkPhase: Math.random() * 6.28,
-          dodgeTimer: 0, dodgeOffset: 0
+          side, baseX, currentX: baseX, dir, speed: 1.2 + Math.random() * 0.75, walkPhase: Math.random() * 6.28
         });
       }
 
       // =========================================================================
-      // 8. 2400x1200m 다중 교차로 일산 월드 & 실제 일산 건물/랜드마크 초기화
+      // 8. 2400x1200m 24개 교차로 일산 월드 & 실제 일산 건물/랜드마크 초기화
       // =========================================================================
       function initThreeWorld() {
         if (worldInitialized) return true;
@@ -2020,21 +2125,27 @@
           sun.position.set(70, 120, 60);
           scene.add(sun);
 
-          // 확장된 전체 도시 지반 (2400m x 1200m 범위, 도로 구간을 비워 둔 보도/블록 지면)
+          // 4개 남북 도로 × 6개 동서 도로 사이 블록을 정확히 채우는 보도/블록 지면
           const groundGeos = [];
           (function () {
+            const xb = [WORLD_MIN_X - 30];
+            NS_AVENUES_X.forEach(ax => { xb.push(ax - ROAD_HALF_W, ax + ROAD_HALF_W); });
+            xb.push(WORLD_MAX_X + 30);
+
             const zb = [WORLD_MIN_Z - 30];
             CROSS_AVENUES_Z.forEach(cz => { zb.push(cz - ROAD_HALF_W, cz + ROAD_HALF_W); });
             zb.push(WORLD_MAX_Z + 30);
-            [[WORLD_MIN_X - 30, -ROAD_HALF_W], [ROAD_HALF_W, WORLD_MAX_X + 30]].forEach(xr => {
-              for (let k = 0; k < zb.length; k += 2) {
-                const w = xr[1] - xr[0], d = zb[k + 1] - zb[k];
+
+            for (let ix = 0; ix < xb.length; ix += 2) {
+              for (let iz = 0; iz < zb.length; iz += 2) {
+                const w = xb[ix + 1] - xb[ix];
+                const d = zb[iz + 1] - zb[iz];
                 const g = new THREE.PlaneGeometry(w, d);
                 g.rotateX(-Math.PI / 2);
-                g.translate((xr[0] + xr[1]) / 2, 0.12, (zb[k] + zb[k + 1]) / 2);
+                g.translate((xb[ix] + xb[ix + 1]) / 2, 0.12, (zb[iz] + zb[iz + 1]) / 2);
                 groundGeos.push(g);
               }
-            });
+            }
           })();
           const groundMesh = new THREE.Mesh(mergeBufferGeometries(groundGeos), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
           scene.add(groundMesh);
@@ -2054,12 +2165,16 @@
           roadTexEW.needsUpdate = true;
           roadTexEW.repeat.set(1, 125);
 
-          // 1) 남북 중앙로 (2400m)
-          const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 2440), new THREE.MeshLambertMaterial({ map: roadTexNS }));
-          nsRoad.rotation.x = -Math.PI / 2; nsRoad.position.y = 0.01;
-          scene.add(nsRoad);
+          // 1) 남북 4대 간선도로 (각 2440m)
+          const nsMat = new THREE.MeshLambertMaterial({ map: roadTexNS });
+          NS_AVENUES_X.forEach(ax => {
+            const nsRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 2440), nsMat);
+            nsRoad.rotation.x = -Math.PI / 2;
+            nsRoad.position.set(ax, 0.01, 0);
+            scene.add(nsRoad);
+          });
 
-          // 2) 동서 3대 교차 대로 (각 1200m)
+          // 2) 동서 6대 교차 대로 (각 1260m)
           const ewMat = new THREE.MeshLambertMaterial({ map: roadTexEW, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
           CROSS_AVENUES_Z.forEach(cz => {
             const ewRoad = new THREE.Mesh(new THREE.PlaneGeometry(22.0, 1260), ewMat);
@@ -2069,50 +2184,63 @@
             scene.add(ewRoad);
           });
 
-          // 교차로 횡단보도 & 신호등 구축
+          // 교차로 횡단보도(24개 사거리 전체) & 주요 신호등 구축
           const whiteGeos = [];
-          const intersectionZs = [-920, -620, -340, -60, 240, 530, 820];
-          intersectionZs.forEach((cz, idx) => {
-            for (let x = -9.6; x <= 9.6; x += 1.2) {
-              const st = new THREE.PlaneGeometry(0.68, 4.6); st.rotateX(-Math.PI / 2); st.translate(x, 0.045, cz - 14);
-              whiteGeos.push(st);
-            }
-            const poleGroup = new THREE.Group();
-            [1, -1].forEach(side => {
-              const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 5.6, 6), MatPool.chassis);
-              pole.position.set(side * 11.4, 2.8, cz - 10.5); poleGroup.add(pole);
-              const arm = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.14, 0.14), MatPool.chassis);
-              arm.position.set(side * 7.8, 5.4, cz - 10.5); poleGroup.add(arm);
+          NS_AVENUES_X.forEach((ax, aIdx) => {
+            CROSS_AVENUES_Z.forEach((cz, cIdx) => {
+              // 남북 도로 횡단보도
+              for (let x = -9.6; x <= 9.6; x += 1.2) {
+                const stN = new THREE.PlaneGeometry(0.68, 4.4); stN.rotateX(-Math.PI / 2); stN.translate(ax + x, 0.045, cz - 14);
+                const stS = new THREE.PlaneGeometry(0.68, 4.4); stS.rotateX(-Math.PI / 2); stS.translate(ax + x, 0.045, cz + 14);
+                whiteGeos.push(stN, stS);
+              }
+              // 동서 도로 횡단보도
+              for (let z = -9.6; z <= 9.6; z += 1.2) {
+                const stW = new THREE.PlaneGeometry(4.4, 0.68); stW.rotateX(-Math.PI / 2); stW.translate(ax - 14, 0.045, cz + z);
+                const stE = new THREE.PlaneGeometry(4.4, 0.68); stE.rotateX(-Math.PI / 2); stE.translate(ax + 14, 0.045, cz + z);
+                whiteGeos.push(stW, stE);
+              }
+
+              // 메인 중앙로(ax===0) 및 주엽·호수·대화 축 주요 신호등 설치
+              if (ax === 0 || (aIdx === 1 && cIdx % 2 === 1) || (aIdx === 3 && cIdx % 2 === 0)) {
+                const poleGroup = new THREE.Group();
+                [1, -1].forEach(side => {
+                  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 5.6, 6), MatPool.chassis);
+                  pole.position.set(ax + side * 11.4, 2.8, cz - 10.5); poleGroup.add(pole);
+                  const arm = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.14, 0.14), MatPool.chassis);
+                  arm.position.set(ax + side * 7.8, 5.4, cz - 10.5); poleGroup.add(arm);
+                });
+                const headBox = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.5, 0.38), MatPool.darkGlass);
+                headBox.position.set(ax + 5.4, 5.3, cz - 10.5); poleGroup.add(headBox);
+
+                const redBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+                redBulb.position.set(ax + 4.82, 5.3, cz - 10.3); poleGroup.add(redBulb);
+                const yellowBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0x422006 }));
+                yellowBulb.position.set(ax + 5.4, 5.3, cz - 10.3); poleGroup.add(yellowBulb);
+                const greenBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0x14532d }));
+                greenBulb.position.set(ax + 5.98, 5.3, cz - 10.3); poleGroup.add(greenBulb);
+
+                function makePedSig(s) {
+                  const px = ax + s * 11.45, pz = cz - 16.5;
+                  const pPole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.7, 6), MatPool.chassis); pPole.position.set(px, 1.35, pz); poleGroup.add(pPole);
+                  const pBox = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.72, 0.28), MatPool.darkGlass); pBox.position.set(px, 2.48, pz); poleGroup.add(pBox);
+                  const fx = px - s * 0.18, ry = s === 1 ? -Math.PI / 2 : Math.PI / 2;
+                  const pRed = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.22), new THREE.MeshBasicMaterial({ color: 0xef4444 })); pRed.position.set(fx, 2.63, pz); pRed.rotation.y = ry; poleGroup.add(pRed);
+                  const pGrn = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.22), new THREE.MeshBasicMaterial({ color: 0x14532d })); pGrn.position.set(fx, 2.33, pz); pGrn.rotation.y = ry; poleGroup.add(pGrn);
+                  return { pRed, pGrn };
+                }
+                const rSig = makePedSig(1), lSig = makePedSig(-1);
+                scene.add(poleGroup);
+
+                const tl = {
+                  x: ax, z: cz - 14, redBulb, yellowBulb, greenBulb,
+                  pedRedR: rSig.pRed, pedGreenR: rSig.pGrn, pedRedL: lSig.pRed, pedGreenL: lSig.pGrn,
+                  state: (aIdx + cIdx) % 2 === 0 ? 'RED' : 'GREEN', timer: (aIdx + cIdx) * 1.7
+                };
+                applyTrafficLightVisual(tl);
+                trafficLights.push(tl);
+              }
             });
-            const headBox = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.5, 0.38), MatPool.darkGlass);
-            headBox.position.set(5.4, 5.3, cz - 10.5); poleGroup.add(headBox);
-
-            const redBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-            redBulb.position.set(4.82, 5.3, cz - 10.3); poleGroup.add(redBulb);
-            const yellowBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0x422006 }));
-            yellowBulb.position.set(5.4, 5.3, cz - 10.3); poleGroup.add(yellowBulb);
-            const greenBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({ color: 0x14532d }));
-            greenBulb.position.set(5.98, 5.3, cz - 10.3); poleGroup.add(greenBulb);
-
-            function makePedSig(s) {
-              const px = s * 11.45, pz = cz - 16.5;
-              const pPole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.7, 6), MatPool.chassis); pPole.position.set(px, 1.35, pz); poleGroup.add(pPole);
-              const pBox = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.72, 0.28), MatPool.darkGlass); pBox.position.set(px, 2.48, pz); poleGroup.add(pBox);
-              const fx = px - s * 0.18, ry = s === 1 ? -Math.PI / 2 : Math.PI / 2;
-              const pRed = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.22), new THREE.MeshBasicMaterial({ color: 0xef4444 })); pRed.position.set(fx, 2.63, pz); pRed.rotation.y = ry; poleGroup.add(pRed);
-              const pGrn = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.22), new THREE.MeshBasicMaterial({ color: 0x14532d })); pGrn.position.set(fx, 2.33, pz); pGrn.rotation.y = ry; poleGroup.add(pGrn);
-              return { pRed, pGrn };
-            }
-            const rSig = makePedSig(1), lSig = makePedSig(-1);
-            scene.add(poleGroup);
-
-            const tl = {
-              z: cz - 14, redBulb, yellowBulb, greenBulb,
-              pedRedR: rSig.pRed, pedGreenR: rSig.pGrn, pedRedL: lSig.pRed, pedGreenL: lSig.pGrn,
-              state: idx % 2 === 0 ? 'RED' : 'GREEN', timer: idx * 2.1
-            };
-            applyTrafficLightVisual(tl);
-            trafficLights.push(tl);
           });
           scene.add(new THREE.Mesh(mergeBufferGeometries(whiteGeos), MatPool.white));
 
@@ -2126,7 +2254,7 @@
           // [후곡마을 학원가 & 대단지 아파트] (Z: -1080 ~ -660)
           const aptGeos = [], roofGeos = [];
           const dongs = ['후곡 101동', '후곡 103동', '후곡 105동', '후곡 107동', '후곡 109동', '후곡 111동'];
-          [-1040, -970, -900, -830, -760, -690].forEach((z, idx) => {
+          [-1040, -980, -860, -800, -740, -685].forEach((z, idx) => {
             const h = 28 + (idx % 3) * 4;
             const a = new THREE.BoxGeometry(13, h, 21); a.translate(-32, h * 0.5, z); aptGeos.push(a);
             const rg = new THREE.BoxGeometry(13.6, 0.9, 21.6); rg.translate(-32, h + 0.45, z); roofGeos.push(rg);
@@ -2137,14 +2265,14 @@
           scene.add(new THREE.Mesh(mergeBufferGeometries(aptGeos), new THREE.MeshLambertMaterial({ map: aptFacadeTex })));
           scene.add(new THREE.Mesh(mergeBufferGeometries(roofGeos), new THREE.MeshLambertMaterial({ color: 0x334155 })));
 
-          // 후곡마을 동편 학원가 상가군 (입시학원 · 독서실 · 약국 · 분식/치킨)
+          // 후곡마을 동편 학원가 상가군
           const academyNames = [
             ['대치·일산 입시학원', '수학 · 영어 · 과학 단과'],
             ['후곡메디컬 약국·클리닉', '1층 약국 · 2~4층 의원'],
             ['일산 영재스쿨·어학원', '초·중·고 내신 전문관'],
             ['후곡 스마트스터디카페', '24시 열람실 · 스터디룸']
           ];
-          [-1020, -935, -850, -765].forEach((z, idx) => {
+          [-1020, -960, -850, -765].forEach((z, idx) => {
             const ah = 15 + (idx % 2) * 3;
             const acad = new THREE.Mesh(new THREE.BoxGeometry(11.5, ah, 18), new THREE.MeshLambertMaterial({ map: shopFacadeTexA }));
             acad.position.set(28.5, ah * 0.5, z);
@@ -2160,7 +2288,7 @@
           const hugokSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.5, 15), new THREE.MeshBasicMaterial({
             map: makeSignTexture('hugok_main', '#1e3a8a', '#ffffff', '후곡마을 학원가', '입시학원 · 약국 · 편의점 밀집구역', '#FFD60A')
           }));
-          hugokSign.position.set(21.8, 5.2, -910); scene.add(hugokSign);
+          hugokSign.position.set(21.8, 5.2, -890); scene.add(hugokSign);
 
           // [주엽역 사거리 & 그랜드백화점 일산점] (Z: -440 ~ -220)
           (function buildGrandDept() {
@@ -2208,12 +2336,12 @@
             }));
             omSign.position.set(21.8, 5.6, 170); scene.add(omSign);
 
-            // 대형 일산호수공원 수변 호수 & 목재 산책 데크
-            const lake = new THREE.Mesh(new THREE.PlaneGeometry(240, 210), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-            lake.rotation.x = -Math.PI / 2; lake.position.set(-150, 0.14, 115); scene.add(lake);
+            // 호수로(x=-170) 서편 일산호수공원 수변 호수 & 목재 산책 데크
+            const lake = new THREE.Mesh(new THREE.PlaneGeometry(125, 260), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            lake.rotation.x = -Math.PI / 2; lake.position.set(-255, 0.14, 15); scene.add(lake);
 
-            const deck = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.24, 180), new THREE.MeshLambertMaterial({ color: 0x92400e }));
-            deck.position.set(-34, 0.22, 115); scene.add(deck);
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.24, 230), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+            deck.position.set(-192, 0.22, 15); scene.add(deck);
 
             const lakeSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.3, 14), new THREE.MeshBasicMaterial({
               map: makeSignTexture('lake_sign', '#065f46', '#ffffff', '일산호수공원 산책로', '고양꽃전시관 · 노래하는 분수대', '#a7f3d0')
@@ -2254,7 +2382,7 @@
             fountain.position.set(0, 0.38, 885); scene.add(fountain);
           })();
 
-          // 확장된 오픈월드 전역(남북 2400m + 동서 1200m 3대 교차 대로변) 상가 및 주거단지 빌딩 병합
+          // 4개 남북 도로변 및 6개 동서 교차 대로변 빌딩 일괄 병합
           const bBuckets = [[], [], [], []];
           const bMats = [
             new THREE.MeshLambertMaterial({ map: shopFacadeTexA }),
@@ -2263,33 +2391,35 @@
             new THREE.MeshLambertMaterial({ map: shopFacadeTexC })
           ];
 
-          // 남북 중앙로변 빌딩 (-1120 ~ +850)
-          for (let z = -1120; z <= 850; z += 28) {
-            if (CROSS_AVENUES_Z.some(cz => Math.abs(cz - z) < 28)) continue;
-            [-1, 1].forEach(side => {
-              if (side === -1 && z < -660) return;
-              if (side === 1 && z < -660 && z > -1060) return;
-              if (side === 1 && z > -440 && z < -370) return;
-              if (side === 1 && z > 135 && z < 205) return;
-              if (side === -1 && z > 10 && z < 220) return;
+          NS_AVENUES_X.forEach(ax => {
+            for (let z = -1120; z <= 850; z += 30) {
+              if (CROSS_AVENUES_Z.some(cz => Math.abs(cz - z) < 28)) continue;
+              [-1, 1].forEach(side => {
+                const bx = ax + side * 28.0;
+                if (ax === 0 && side === -1 && z < -660) return;
+                if (ax === 0 && side === 1 && z < -660 && z > -1060) return;
+                if (ax === 0 && side === 1 && z > -440 && z < -370) return;
+                if (ax === 0 && side === 1 && z > 135 && z < 205) return;
+                if (bx < -185 && bx > -320 && z > -125 && z < 155) return; // 호수 보존
 
-              const h = 12 + Math.abs(Math.sin(z * 0.25 + side)) * 18;
-              const bg = new THREE.BoxGeometry(11, h, 17);
-              bg.translate(side * 28.0, h * 0.5, z);
-              bBuckets[Math.abs(Math.floor(z + side)) % 4].push(bg);
-            });
-          }
+                const h = 12 + Math.abs(Math.sin(z * 0.25 + bx)) * 19;
+                const bg = new THREE.BoxGeometry(11, h, 17);
+                bg.translate(bx, h * 0.5, z);
+                bBuckets[Math.abs(Math.floor(z + bx)) % 4].push(bg);
+              });
+            }
+          });
 
-          // 동서 3대 교차 대로변 빌딩 (문촌·강선마을, 호수공원대로, 킨텍스로 · x: -560 ~ +560)
           CROSS_AVENUES_Z.forEach(cz => {
-            for (let x = -560; x <= 560; x += 34) {
-              if (Math.abs(x) < 40) continue;
+            for (let x = -560; x <= 560; x += 36) {
+              if (NS_AVENUES_X.some(ax => Math.abs(ax - x) < 38)) continue;
               [-1, 1].forEach(zSide => {
-                if (cz === 240 && zSide === -1 && x < -25 && x > -270) return; // 호수 영역 보존
+                const bz = cz + zSide * 28.5;
+                if (x < -185 && x > -320 && bz > -125 && bz < 155) return;
                 const h = 13 + Math.abs(Math.cos(x * 0.18 + cz)) * 20;
                 const bg = new THREE.BoxGeometry(19, h, 12);
-                bg.translate(x, h * 0.5, cz + zSide * 28.5);
-                bBuckets[Math.abs(Math.floor(x + zSide)) % 4].push(bg);
+                bg.translate(x, h * 0.5, bz);
+                bBuckets[Math.abs(Math.floor(x + bz)) % 4].push(bg);
               });
             }
           });
@@ -2317,54 +2447,58 @@
         }
       }
 
-      // 파괴 가능 거리 사물 스폰 (남북 중앙로 + 동서 3대 교차로변)
+      // 파괴 가능 거리 사물 스폰 (4개 남북 도로 + 6개 동서 교차로변)
       function spawnDestructibleProps() {
         if (!scene) return;
         for (let i = 0; i < destructibles.length; i++) scene.remove(destructibles[i].mesh);
         destructibles.length = 0;
         propsGrid.clear();
 
-        // 1) 남북 중앙로변 가로수·가로등·펜스·소화전·벤치
-        for (let z = -1100; z <= 860; z += 24) {
-          if (CROSS_AVENUES_Z.some(cz => Math.abs(cz - z) < 22)) continue;
-          const isGinkgo = (z >= 0 && z <= 480);
+        NS_AVENUES_X.forEach(ax => {
+          for (let z = -1100; z <= 860; z += 26) {
+            if (CROSS_AVENUES_Z.some(cz => Math.abs(cz - z) < 22)) continue;
+            const isGinkgo = (z >= 0 && z <= 480);
 
-          [-11.8, 11.8].forEach(tx => {
-            const treeG = new THREE.Mesh(isGinkgo ? GeoPool.treeGinkgo : GeoPool.treeGreen, MatPool.vcolor);
-            treeG.position.set(tx, 0.16, z);
-            scene.add(treeG);
-            registerDestructible(treeG, tx, z, 0.75, isGinkgo ? 0xeab308 : 0x22c55e, '가로수');
+            [-11.8, 11.8].forEach(dx => {
+              const tx = ax + dx;
+              const treeG = new THREE.Mesh(isGinkgo ? GeoPool.treeGinkgo : GeoPool.treeGreen, MatPool.vcolor);
+              treeG.position.set(tx, 0.16, z);
+              scene.add(treeG);
+              registerDestructible(treeG, tx, z, 0.75, isGinkgo ? 0xeab308 : 0x22c55e, '가로수');
 
-            if (Math.abs(z) % 48 === 0) {
-              const lampG = new THREE.Group();
-              const lp = new THREE.Mesh(GeoPool.lampPole, MatPool.steel); lp.position.y = 2.4; lampG.add(lp);
-              const lh = new THREE.Mesh(GeoPool.lampHead, MatPool.headOn); lh.position.set(tx > 0 ? -0.35 : 0.35, 4.75, 0); lampG.add(lh);
-              lampG.position.set(tx, 0.16, z + 6);
-              scene.add(lampG);
-              registerDestructible(lampG, tx, z + 6, 0.55, 0xfef08a, '가로등');
+              if (ax === 0 && Math.abs(z) % 52 === 0) {
+                const lampG = new THREE.Group();
+                const lp = new THREE.Mesh(GeoPool.lampPole, MatPool.steel); lp.position.y = 2.4; lampG.add(lp);
+                const lh = new THREE.Mesh(GeoPool.lampHead, MatPool.headOn); lh.position.set(dx > 0 ? -0.35 : 0.35, 4.75, 0); lampG.add(lh);
+                lampG.position.set(tx, 0.16, z + 6);
+                scene.add(lampG);
+                registerDestructible(lampG, tx, z + 6, 0.55, 0xfef08a, '가로등');
+              }
+
+              if (ax === 0) {
+                const fx = ax + (dx > 0 ? 11.15 : -11.15);
+                const fence = new THREE.Mesh(GeoPool.fenceRail, MatPool.steel);
+                fence.position.set(fx, 0.65, z + 3);
+                scene.add(fence);
+                registerDestructible(fence, fx, z + 3, 0.65, 0x94a3b8, '보행자 안전펜스');
+              }
+            });
+
+            if (ax === 0 && Math.abs(z) % 78 === 0) {
+              const hyd = new THREE.Mesh(GeoPool.hydrantBody, MatPool.hydrantRed);
+              hyd.position.set(11.6, 0.55, z - 4); scene.add(hyd);
+              registerDestructible(hyd, 11.6, z - 4, 0.55, 0xdc2626, '소화전');
+
+              const bench = new THREE.Mesh(GeoPool.benchSeat, MatPool.trunk);
+              bench.position.set(18.5, 0.45, z); scene.add(bench);
+              registerDestructible(bench, 18.5, z, 0.85, 0x92400e, '산책로 벤치');
             }
-
-            const fence = new THREE.Mesh(GeoPool.fenceRail, MatPool.steel);
-            fence.position.set(tx > 0 ? 11.15 : -11.15, 0.65, z + 3);
-            scene.add(fence);
-            registerDestructible(fence, tx > 0 ? 11.15 : -11.15, z + 3, 0.65, 0x94a3b8, '보행자 안전펜스');
-          });
-
-          if (Math.abs(z) % 72 === 0) {
-            const hyd = new THREE.Mesh(GeoPool.hydrantBody, MatPool.hydrantRed);
-            hyd.position.set(11.6, 0.55, z - 4); scene.add(hyd);
-            registerDestructible(hyd, 11.6, z - 4, 0.55, 0xdc2626, '소화전');
-
-            const bench = new THREE.Mesh(GeoPool.benchSeat, MatPool.trunk);
-            bench.position.set(18.5, 0.45, z); scene.add(bench);
-            registerDestructible(bench, 18.5, z, 0.85, 0x92400e, '산책로 벤치');
           }
-        }
+        });
 
-        // 2) 동서 3대 교차 대로변 가로수 & 가로등
         CROSS_AVENUES_Z.forEach(cz => {
-          for (let x = -540; x <= 540; x += 28) {
-            if (Math.abs(x) < 24) continue;
+          for (let x = -540; x <= 540; x += 30) {
+            if (NS_AVENUES_X.some(ax => Math.abs(ax - x) < 24)) continue;
             [-11.8, 11.8].forEach(dz => {
               const treeG = new THREE.Mesh(GeoPool.treeGreen, MatPool.vcolor);
               treeG.position.set(x, 0.16, cz + dz);
@@ -2453,7 +2587,7 @@
       }
 
       function performWeaponAttack() {
-        if (!isPlaying || activeConfrontation || currentWeaponIdx === 0) return;
+        if (!isPlaying || activeConfrontation || isWorldMapOpen || currentWeaponIdx === 0) return;
         if (weaponCooldownTimer > 0) return;
 
         sfx.init();
@@ -2612,7 +2746,7 @@
         player.yaw = cand.entity.mesh.rotation.y;
         mountedVehicle = { type: cand.type, entity: cand.entity, speed: 0, ...sp };
         updateMountUI();
-        showToast('success', `🔑 ${sp.label} 탑승 완료!`, getIlsanZone(player.pos.x, player.pos.z).short, '일산 2400×1200m 도로망을 자유롭게 주행하세요!', '차량으로 사물이나 위반 오토바이를 들이받아 부술 수 있습니다.');
+        showToast('success', `🔑 ${sp.label} 탑승 완료!`, getIlsanZone(player.pos.x, player.pos.z).short, '일산 24개 교차로 도로망을 자유롭게 주행하세요!', '차량으로 사물이나 위반 오토바이를 들이받아 부술 수 있습니다.');
       }
       mountBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleMountVehicle(); });
 
@@ -2660,11 +2794,11 @@
 
       let lookTouchId = null, lastLookX = 0, lastLookY = 0, isMouseDragging = false, mouseDownX = 0, mouseDownY = 0;
       canvas.addEventListener('touchstart', (e) => {
-        if (!isPlaying) return;
+        if (!isPlaying || isWorldMapOpen) return;
         const t = e.changedTouches[0]; lookTouchId = t.identifier; lastLookX = t.clientX; lastLookY = t.clientY;
       }, { passive: true });
       canvas.addEventListener('touchmove', (e) => {
-        if (!isPlaying) return;
+        if (!isPlaying || isWorldMapOpen) return;
         for (let i = 0; i < e.changedTouches.length; i++) {
           const t = e.changedTouches[i];
           if (t.identifier === lookTouchId) {
@@ -2678,17 +2812,17 @@
         for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === lookTouchId) lookTouchId = null;
       });
       canvas.addEventListener('mousedown', (e) => {
-        if (!isPlaying) return;
+        if (!isPlaying || isWorldMapOpen) return;
         isMouseDragging = true; lastLookX = e.clientX; lastLookY = e.clientY; mouseDownX = e.clientX; mouseDownY = e.clientY;
       });
       window.addEventListener('mousemove', (e) => {
-        if (!isMouseDragging || !isPlaying) return;
+        if (!isMouseDragging || !isPlaying || isWorldMapOpen) return;
         player.yaw -= (e.clientX - lastLookX) * 0.0036;
         player.pitch = Math.max(-0.45, Math.min(0.45, player.pitch - (e.clientY - lastLookY) * 0.0032));
         lastLookX = e.clientX; lastLookY = e.clientY;
       });
       window.addEventListener('mouseup', (e) => {
-        if (isMouseDragging && isPlaying && currentWeaponIdx > 0) {
+        if (isMouseDragging && isPlaying && !isWorldMapOpen && currentWeaponIdx > 0) {
           if (hyp(e.clientX - mouseDownX, e.clientY - mouseDownY) < 6) performWeaponAttack();
         }
         isMouseDragging = false;
@@ -2697,15 +2831,17 @@
       const keys = {};
       window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
+        if (e.code === 'KeyM' && isPlaying && !activeConfrontation) { toggleWorldMap(); return; }
+        if (e.code === 'Escape' && isWorldMapOpen) { toggleWorldMap(false); return; }
         if (e.code === 'Digit1') selectWeapon(0);
         if (e.code === 'Digit2') selectWeapon(1);
         if (e.code === 'Digit3') selectWeapon(2);
         if (e.code === 'Digit4') selectWeapon(3);
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setSprintState(true);
-        if (e.code === 'KeyF' && isPlaying && !activeConfrontation) toggleMountVehicle();
+        if (e.code === 'KeyF' && isPlaying && !activeConfrontation && !isWorldMapOpen) toggleMountVehicle();
         if (e.code === 'KeyH' && isPlaying && mountedVehicle) sfx.horn(mountedVehicle.type === 'BUS');
-        if (e.code === 'KeyE' && isPlaying && !activeConfrontation) { selectWeapon(0); togglePhoneMode(); }
-        if (e.code === 'Space' && isPlaying && !activeConfrontation) {
+        if (e.code === 'KeyE' && isPlaying && !activeConfrontation && !isWorldMapOpen) { selectWeapon(0); togglePhoneMode(); }
+        if (e.code === 'Space' && isPlaying && !activeConfrontation && !isWorldMapOpen) {
           e.preventDefault();
           if (currentWeaponIdx > 0) performWeaponAttack();
           else if (!isPhoneRaised) togglePhoneMode(true);
@@ -2805,6 +2941,7 @@
         if (activeConfrontation || !isPlaying) return;
         sfx.error();
         if (isPhoneRaised) togglePhoneMode(false);
+        if (isWorldMapOpen) toggleWorldMap(false);
         resetJoystick(); setSprintState(false);
 
         bike.confronting = true;
@@ -2858,7 +2995,7 @@
       });
 
       function takeEvidencePhoto() {
-        if (!isPhoneRaised || !isPlaying || activeConfrontation) return;
+        if (!isPhoneRaised || !isPlaying || activeConfrontation || isWorldMapOpen) return;
         sfx.init(); sfx.shutter();
         cameraFlash.style.opacity = '0.88';
         setTimeout(() => { cameraFlash.style.opacity = '0'; }, 85);
@@ -3022,17 +3159,22 @@
       }
 
       // =========================================================================
-      // 12. 실시간 일산 오픈월드 레이더 미니맵 렌더링 (2D Canvas)
+      // 12. 실시간 레이더 미니맵 & 전체 일산 도로 지도 렌더링 (2D Canvas)
       // =========================================================================
       const MM_LANDMARKS = [
-        { x: 31.5, z: -405, c: '#f59e0b' },
-        { x: 29.5, z: 170, c: '#38bdf8' },
-        { x: 0, z: 950, c: '#a855f7' }
+        { x: 14, z: -910, c: '#38bdf8', name: '후곡학원가' },
+        { x: -340, z: -640, c: '#34d399', name: '문촌마을' },
+        { x: 31.5, z: -405, c: '#f59e0b', name: '주엽역·그랜드' },
+        { x: -230, z: 40, c: '#0ea5e9', name: '일산호수공원' },
+        { x: 29.5, z: 170, c: '#38bdf8', name: '원마운트' },
+        { x: 280, z: 530, c: '#fb7185', name: '대화역·백마로' },
+        { x: 0, z: 950, c: '#a855f7', name: 'KINTEX' }
       ];
+
       function renderMinimap() {
         if (!mmCtx) return;
-        const W = 188, H = 188, CX = 94, CY = 94;
-        const SCALE = 0.32;
+        const W = 196, H = 196, CX = 98, CY = 98;
+        const SCALE = 0.24;
         const px = player.pos.x, pz = player.pos.z;
 
         mmCtx.fillStyle = '#0f172a';
@@ -3042,15 +3184,16 @@
         mmCtx.translate(CX, CY);
         mmCtx.rotate(player.yaw);
 
-        const lakeX = (-150 - px) * SCALE;
-        const lakeZ = (115 - pz) * SCALE;
+        const lakeX = (-255 - px) * SCALE;
+        const lakeZ = (15 - pz) * SCALE;
         mmCtx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-        mmCtx.fillRect(lakeX - 120 * SCALE, lakeZ - 105 * SCALE, 240 * SCALE, 210 * SCALE);
+        mmCtx.fillRect(lakeX - 62.5 * SCALE, lakeZ - 130 * SCALE, 125 * SCALE, 260 * SCALE);
 
-        const nsX = (0 - px) * SCALE;
         mmCtx.fillStyle = '#475569';
-        mmCtx.fillRect(nsX - 11 * SCALE, -1250 * SCALE, 22 * SCALE, 2500 * SCALE);
-
+        for (let i = 0; i < NS_AVENUES_X.length; i++) {
+          const nsX = (NS_AVENUES_X[i] - px) * SCALE;
+          mmCtx.fillRect(nsX - 11 * SCALE, -1250 * SCALE, 22 * SCALE, 2500 * SCALE);
+        }
         for (let i = 0; i < CROSS_AVENUES_Z.length; i++) {
           const ewZ = (CROSS_AVENUES_Z[i] - pz) * SCALE;
           mmCtx.fillRect(-650 * SCALE, ewZ - 11 * SCALE, 1300 * SCALE, 22 * SCALE);
@@ -3059,14 +3202,14 @@
         for (let i = 0; i < MM_LANDMARKS.length; i++) {
           const lm = MM_LANDMARKS[i];
           mmCtx.fillStyle = lm.c;
-          mmCtx.fillRect((lm.x - px) * SCALE - 4, (lm.z - pz) * SCALE - 4, 8, 8);
+          mmCtx.fillRect((lm.x - px) * SCALE - 3.5, (lm.z - pz) * SCALE - 3.5, 7, 7);
         }
 
         mmCtx.fillStyle = '#94a3b8';
         for (let i = 0; i < vehicles.length; i++) {
           const vx = (vehicles[i].mesh.position.x - px) * SCALE;
           const vz = (vehicles[i].mesh.position.z - pz) * SCALE;
-          if (Math.abs(vx) < 95 && Math.abs(vz) < 95) mmCtx.fillRect(vx - 2, vz - 2, 4, 4);
+          if (Math.abs(vx) < 98 && Math.abs(vz) < 98) mmCtx.fillRect(vx - 2, vz - 2, 4, 4);
         }
 
         for (let pass = 0; pass < 2; pass++) {
@@ -3079,7 +3222,7 @@
             if (isRed !== (pass === 0)) continue;
             const bx = (b.mesh.position.x - px) * SCALE;
             const bz = (b.mesh.position.z - pz) * SCALE;
-            if (Math.abs(bx) < 95 && Math.abs(bz) < 95) {
+            if (Math.abs(bx) < 98 && Math.abs(bz) < 98) {
               mmCtx.moveTo(bx + 3.2, bz);
               mmCtx.arc(bx, bz, 3.2, 0, Math.PI * 2);
             }
@@ -3098,6 +3241,105 @@
         mmCtx.fill();
       }
 
+      function renderFullWorldMap() {
+        if (!fmCtx) return;
+        const W = fullmapCanvas.width;
+        const H = fullmapCanvas.height;
+        const spanX = WORLD_MAX_X - WORLD_MIN_X;
+        const spanZ = WORLD_MAX_Z - WORLD_MIN_Z;
+        const toX = (wx) => ((wx - WORLD_MIN_X) / spanX) * W;
+        const toY = (wz) => ((wz - WORLD_MIN_Z) / spanZ) * H;
+
+        // 배경 블록
+        fmCtx.fillStyle = '#0f172a';
+        fmCtx.fillRect(0, 0, W, H);
+
+        // 구역별 은은한 영역 구분
+        fmCtx.fillStyle = 'rgba(30, 41, 59, 0.75)';
+        fmCtx.fillRect(14, 14, W - 28, H - 28);
+
+        // 일산호수공원 호수 영역
+        fmCtx.fillStyle = 'rgba(56, 189, 248, 0.36)';
+        fmCtx.fillRect(toX(-318), toY(-115), (125 / spanX) * W, (260 / spanZ) * H);
+
+        // 4개 남북 간선도로
+        fmCtx.fillStyle = '#475569';
+        const roadPxW = Math.max(8, (22 / spanX) * W);
+        NS_AVENUES_X.forEach(ax => {
+          fmCtx.fillRect(toX(ax) - roadPxW / 2, 0, roadPxW, H);
+        });
+
+        // 6개 동서 교차 대로
+        const roadPxH = Math.max(7, (22 / spanZ) * H);
+        CROSS_AVENUES_Z.forEach(cz => {
+          fmCtx.fillRect(0, toY(cz) - roadPxH / 2, W, roadPxH);
+        });
+
+        // 24개 교차로 노드 표시
+        fmCtx.fillStyle = '#cbd5e1';
+        NS_AVENUES_X.forEach(ax => {
+          CROSS_AVENUES_Z.forEach(cz => {
+            fmCtx.fillRect(toX(ax) - 3, toY(cz) - 3, 6, 6);
+          });
+        });
+
+        // 도로명 라벨
+        fmCtx.font = '700 11px sans-serif';
+        fmCtx.fillStyle = '#94a3b8';
+        fmCtx.textAlign = 'center';
+        const nsNames = ['대화·문촌로', '강선·호수로', '중앙로(메인)', '백마·정발산로'];
+        NS_AVENUES_X.forEach((ax, i) => {
+          fmCtx.fillText(nsNames[i], toX(ax), 22);
+        });
+
+        // 주요 랜드마크 마커 & 텍스트
+        MM_LANDMARKS.forEach(lm => {
+          const lx = toX(lm.x), ly = toY(lm.z);
+          fmCtx.fillStyle = lm.c;
+          fmCtx.beginPath();
+          fmCtx.arc(lx, ly, 6, 0, Math.PI * 2);
+          fmCtx.fill();
+
+          fmCtx.font = '800 12px sans-serif';
+          fmCtx.fillStyle = '#f8fafc';
+          fmCtx.fillText(lm.name, lx, ly - 10);
+        });
+
+        // 실시간 차량 & 오토바이 표시
+        fmCtx.fillStyle = '#94a3b8';
+        for (let i = 0; i < vehicles.length; i++) {
+          const vx = toX(vehicles[i].mesh.position.x);
+          const vy = toY(vehicles[i].mesh.position.z);
+          fmCtx.fillRect(vx - 2, vy - 2, 4, 4);
+        }
+
+        for (let i = 0; i < motorcycles.length; i++) {
+          const b = motorcycles[i];
+          if (b.destroyed) continue;
+          const isRed = !!(b.violationKey && !b.captured);
+          fmCtx.fillStyle = isRed ? '#ef4444' : '#22c55e';
+          fmCtx.beginPath();
+          fmCtx.arc(toX(b.mesh.position.x), toY(b.mesh.position.z), isRed ? 4.5 : 3.5, 0, Math.PI * 2);
+          fmCtx.fill();
+        }
+
+        // 내 위치 & 바라보는 방향 화살표
+        const px = toX(player.pos.x);
+        const py = toY(player.pos.z);
+        fmCtx.save();
+        fmCtx.translate(px, py);
+        fmCtx.rotate(-player.yaw);
+        fmCtx.fillStyle = '#FFD60A';
+        fmCtx.beginPath();
+        fmCtx.moveTo(0, -10);
+        fmCtx.lineTo(-7, 8);
+        fmCtx.lineTo(0, 4);
+        fmCtx.lineTo(7, 8);
+        fmCtx.closePath();
+        fmCtx.fill();
+        fmCtx.restore();
+      }
+
       // =========================================================================
       // 13. 시작 / 종료 / 안전신문고 접수 아웃트로 핸들러
       // =========================================================================
@@ -3108,6 +3350,7 @@
         updateSessionHUD(); updateMountUI();
 
         if (activeConfrontation) closeConfrontation();
+        if (isWorldMapOpen) toggleWorldMap(false);
         if (isPhoneRaised) togglePhoneMode(false);
         resetJoystick(); setSprintState(false);
 
@@ -3129,8 +3372,8 @@
         spawnDestructibleProps();
         spawnParkedMotorcycles();
         spawnBicycles();
-        for (let i = 0; i < 8; i++) spawnMotorcycle();
-        for (let i = 0; i < 12; i++) spawnVehicle();
+        for (let i = 0; i < 10; i++) spawnMotorcycle();
+        for (let i = 0; i < 14; i++) spawnVehicle();
         for (let i = 0; i < 28; i++) spawnPedestrian();
       }
 
@@ -3166,6 +3409,7 @@
         if (!isPlaying) return;
         isPlaying = false;
         warpMenu.classList.remove('open');
+        if (isWorldMapOpen) toggleWorldMap(false);
         if (activeConfrontation) closeConfrontation();
         if (isPhoneRaised) togglePhoneMode(false);
         resetJoystick(); setSprintState(false);
@@ -3218,7 +3462,7 @@
       });
 
       // =========================================================================
-      // 14. 60fps Zero-GC 메인 오픈월드 게임 루프
+      // 14. 60fps Zero-GC 메인 오픈월드 게임 루프 (교차로 회전 AI 포함)
       // =========================================================================
       let minimapFrameSkip = 0;
 
@@ -3238,6 +3482,48 @@
             curPR = Math.max(MIN_PR, curPR - 0.2);
             applyPixelRatio();
             perfWarm = 1.0;
+          }
+        }
+      }
+
+      // 교차로 진입 시 차량/오토바이 회전 판단 헬퍼
+      function tryIntersectionTurn(ent, dt, isMoto) {
+        if (ent.turnCooldown > 0) { ent.turnCooldown -= dt; return; }
+        if (isMoto && ent.violationKey === 'SIDEWALK_RIDE') return;
+        const px = ent.mesh.position.x;
+        const pz = ent.mesh.position.z;
+
+        if (ent.axis === 'NS') {
+          for (let i = 0; i < CROSS_AVENUES_Z.length; i++) {
+            const cz = CROSS_AVENUES_Z[i];
+            if (Math.abs(pz - cz) < 2.2) {
+              ent.turnCooldown = 4.0;
+              if (Math.random() < 0.36) {
+                const newDir = Math.random() < 0.5 ? 1 : -1;
+                ent.axis = 'EW';
+                ent.roadCoord = cz;
+                ent.dir = newDir;
+                ent.mesh.position.z = cz + (newDir === 1 ? 1 : -1) * ent.laneOffset;
+                ent.mesh.rotation.y = newDir === 1 ? -Math.PI / 2 : Math.PI / 2;
+              }
+              break;
+            }
+          }
+        } else {
+          for (let i = 0; i < NS_AVENUES_X.length; i++) {
+            const ax = NS_AVENUES_X[i];
+            if (Math.abs(px - ax) < 2.2) {
+              ent.turnCooldown = 4.0;
+              if (Math.random() < 0.36) {
+                const newDir = Math.random() < 0.5 ? 1 : -1;
+                ent.axis = 'NS';
+                ent.roadCoord = ax;
+                ent.dir = newDir;
+                ent.mesh.position.x = ax + (newDir === 1 ? -1 : 1) * ent.laneOffset;
+                ent.mesh.rotation.y = newDir === 1 ? Math.PI : 0;
+              }
+              break;
+            }
           }
         }
       }
@@ -3275,13 +3561,15 @@
 
           let inFwd = -joyVec.y;
           let inRight = joyVec.x;
-          if (keys['KeyW'] || keys['ArrowUp']) inFwd += 1;
-          if (keys['KeyS'] || keys['ArrowDown']) inFwd -= 1;
-          if (keys['KeyD'] || keys['ArrowRight']) inRight += 1;
-          if (keys['KeyA'] || keys['ArrowLeft']) inRight -= 1;
+          if (!isWorldMapOpen) {
+            if (keys['KeyW'] || keys['ArrowUp']) inFwd += 1;
+            if (keys['KeyS'] || keys['ArrowDown']) inFwd -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) inRight += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) inRight -= 1;
+          }
 
           const mag = hyp(inFwd, inRight);
-          const activeSprint = isSprinting && mag > 0.05 && stamina > 0 && !activeConfrontation;
+          const activeSprint = isSprinting && mag > 0.05 && stamina > 0 && !activeConfrontation && !isWorldMapOpen;
           if (activeSprint) {
             stamina = Math.max(0, stamina - 28 * dt);
             if (stamina <= 0) setSprintState(false);
@@ -3295,350 +3583,360 @@
             const mv = mountedVehicle;
             const boostMult = activeSprint ? 1.35 : 1.0;
             const targetSpd = Math.max(-9, Math.min(mv.maxSpeed * boostMult, inFwd * mv.maxSpeed * boostMult));
-            mv.speed += (targetSpd - mv.speed) * Math.min(1, dt * (Math.abs(targetSpd) > 0.1 ? 3.5 : 4.5));
+            mv.speed += (targetSpd - mv.speed) * Math.min(1, dt * 4.5);
 
-            if (Math.abs(mv.speed) > 0.4) {
+            if (Math.abs(mv.speed) > 0.35) {
               const turnDir = mv.speed >= 0 ? 1 : -1;
               player.yaw -= inRight * mv.turnRate * turnDir * dt;
             }
 
+            const vMesh = mv.entity.mesh;
+            vMesh.rotation.y = player.yaw;
             const fwdX = -Math.sin(player.yaw);
             const fwdZ = -Math.cos(player.yaw);
-            const nextX = Math.max(WORLD_MIN_X + 10, Math.min(WORLD_MAX_X - 10, mv.entity.mesh.position.x + fwdX * mv.speed * dt));
-            const nextZ = Math.max(WORLD_MIN_Z + 10, Math.min(WORLD_MAX_Z - 10, mv.entity.mesh.position.z + fwdZ * mv.speed * dt));
+            vMesh.position.x = Math.max(WORLD_MIN_X + 12, Math.min(WORLD_MAX_X - 12, vMesh.position.x + fwdX * mv.speed * dt));
+            vMesh.position.z = Math.max(WORLD_MIN_Z + 12, Math.min(WORLD_MAX_Z - 12, vMesh.position.z + fwdZ * mv.speed * dt));
+            vMesh.position.y = isOnRoadSurface(vMesh.position.x, vMesh.position.z) ? 0.0 : 0.16;
 
-            mv.entity.mesh.position.x = nextX;
-            mv.entity.mesh.position.z = nextZ;
-            mv.entity.mesh.position.y = isOnRoadSurface(nextX, nextZ) ? 0.0 : 0.16;
-            mv.entity.mesh.rotation.y = player.yaw;
+            player.pos.x = vMesh.position.x - fwdX * mv.camBack;
+            player.pos.z = vMesh.position.z - fwdZ * mv.camBack;
+            player.pos.y = vMesh.position.y + mv.camHeight;
 
-            player.pos.x = nextX;
-            player.pos.z = nextZ;
-
-            camera.position.set(nextX - fwdX * mv.camBack, mv.camHeight, nextZ - fwdZ * mv.camBack);
-            camera.rotation.order = 'YXZ';
-            camera.rotation.y = player.yaw;
-            camera.rotation.x = player.pitch - (mv.camBack > 0 ? 0.06 : 0);
-
-            if (Math.abs(mv.speed) > 4.5 && mv.type !== 'BIKE') {
-              const hitRadius = mv.type === 'BUS' ? 2.1 : (mv.type === 'MOTO' ? 1.0 : 1.65);
-              propsGrid.queryRadius(nextX, nextZ, 8, _nearbyProps);
+            if (Math.abs(mv.speed) > 4.5) {
+              const hitRad = mv.type === 'BUS' ? 2.6 : (mv.type === 'SEDAN' || mv.type === 'SUV' ? 2.0 : 1.25);
+              propsGrid.queryRadius(vMesh.position.x, vMesh.position.z, hitRad + 2.0, _nearbyProps);
               for (let i = 0; i < _nearbyProps.length; i++) {
                 const prop = _nearbyProps[i];
                 if (prop.broken) continue;
-                if (hyp(prop.x - nextX, prop.z - nextZ) < hitRadius + prop.radius) {
+                const dist = hyp(vMesh.position.x - prop.x, vMesh.position.z - prop.z);
+                if (dist < hitRad + prop.radius) {
                   prop.broken = true;
-                  prop.mesh.matrixAutoUpdate = true;
-                  prop.vx = fwdX * (Math.abs(mv.speed) * 0.65) + (Math.random() - 0.5) * 4;
-                  prop.vy = 5.5 + Math.random() * 4;
-                  prop.vz = fwdZ * (Math.abs(mv.speed) * 0.65) + (Math.random() - 0.5) * 4;
-                  prop.rotVel = (Math.random() < 0.5 ? 1 : -1) * 7.5;
-                  prop.fallTimer = 1.6;
-                  mv.speed *= 0.8;
-                  screenShake = 0.24;
+                  prop.mesh.traverse(c => { c.matrixAutoUpdate = true; });
+                  prop.vx = fwdX * Math.abs(mv.speed) * 0.65 + (Math.random() - 0.5) * 4;
+                  prop.vy = 5.5 + Math.random() * 4.0;
+                  prop.vz = fwdZ * Math.abs(mv.speed) * 0.65 + (Math.random() - 0.5) * 4;
+                  prop.rotVel = (Math.random() - 0.5) * 10;
                   sfx.crash();
-                  spawnDebrisBurst(prop.x, 1.0, prop.z, prop.colorHex, 14);
+                  screenShake = 0.22;
+                  spawnDebrisBurst(prop.x, 1.0, prop.z, prop.colorHex, 12);
                 }
               }
 
-              for (let i = 0; i < motorcycles.length; i++) {
-                const b = motorcycles[i];
-                if (b.destroyed || b === mv.entity) continue;
-                if (hyp(b.mesh.position.x - nextX, b.mesh.position.z - nextZ) < hitRadius + 1.1) {
-                  destroyViolatingMotorcycle(b, '차량 돌진');
-                  mv.speed *= 0.7;
-                  break;
-                }
-              }
-
-              for (let i = 0; i < vehicles.length; i++) {
-                const other = vehicles[i];
-                if (other === mv.entity) continue;
-                const dx = other.mesh.position.x - nextX;
-                const dz = other.mesh.position.z - nextZ;
-                const dist = hyp(dx, dz);
-                if (dist < hitRadius + 1.5 && dist > 0.01) {
-                  other.mesh.position.x += (dx / dist) * 2.5;
-                  other.mesh.position.z += (dz / dist) * 2.5;
-                  mv.speed *= 0.62;
-                  screenShake = 0.26;
-                  sfx.crash();
-                  spawnDebrisBurst((nextX + other.mesh.position.x) * 0.5, 1.1, (nextZ + other.mesh.position.z) * 0.5, 0xfacc15, 12);
+              if (mv.type === 'BUS' || mv.type === 'SEDAN' || mv.type === 'SUV') {
+                for (let i = 0; i < motorcycles.length; i++) {
+                  const b = motorcycles[i];
+                  if (b.destroyed || b === mv.entity) continue;
+                  if (hyp(vMesh.position.x - b.mesh.position.x, vMesh.position.z - b.mesh.position.z) < hitRad + 1.1) {
+                    destroyViolatingMotorcycle(b, mv.label);
+                  }
                 }
               }
             }
           } else {
-            if (mag > 0.05 && !activeConfrontation) {
-              const nf = inFwd / Math.max(1, mag);
-              const nr = inRight / Math.max(1, mag);
-              const walkSpd = activeSprint ? 11.5 : (isPhoneRaised ? 4.0 : 6.4);
+            if (!activeConfrontation && !isWorldMapOpen && mag > 0.05) {
+              const normF = inFwd / Math.max(1, mag);
+              const normR = inRight / Math.max(1, mag);
+              const moveSpeed = activeSprint ? 13.8 : 7.6;
 
-              const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw);
-              const rgtX = Math.cos(player.yaw), rgtZ = -Math.sin(player.yaw);
+              const fwdX = -Math.sin(player.yaw);
+              const fwdZ = -Math.cos(player.yaw);
+              const rightX = Math.cos(player.yaw);
+              const rightZ = -Math.sin(player.yaw);
 
-              const nextX = Math.max(WORLD_MIN_X + 10, Math.min(WORLD_MAX_X - 10, player.pos.x + (fwdX * nf + rgtX * nr) * walkSpd * dt));
-              const nextZ = Math.max(WORLD_MIN_Z + 10, Math.min(WORLD_MAX_Z - 10, player.pos.z + (fwdZ * nf + rgtZ * nr) * walkSpd * dt));
+              const nx = Math.max(WORLD_MIN_X + 10, Math.min(WORLD_MAX_X - 10, player.pos.x + (fwdX * normF + rightX * normR) * moveSpeed * dt));
+              const nz = Math.max(WORLD_MIN_Z + 10, Math.min(WORLD_MAX_Z - 10, player.pos.z + (fwdZ * normF + rightZ * normR) * moveSpeed * dt));
 
-              player.pos.x = nextX;
-              player.pos.z = nextZ;
+              if (isOnRoadSurface(nx, nz)) {
+                let nearGreenCross = false;
+                for (let i = 0; i < trafficLights.length; i++) {
+                  if (Math.abs(trafficLights[i].z - nz) < 8 && Math.abs(trafficLights[i].x - nx) < 16 && trafficLights[i].state === 'RED') {
+                    nearGreenCross = true; break;
+                  }
+                }
+                if (!nearGreenCross && jaywalkCooldown <= 0) {
+                  jaywalkCooldown = 6.0;
+                  sfx.error();
+                  showToast('warning', '⚠️ 무단횡단 위험 경고!', zone.short, '보행자 녹색 신호 시 횡단보도를 이용하세요.', '차도 진입 시 주행 차량·오토바이와 충돌할 수 있습니다.');
+                }
+              }
 
-              const baseY = isOnRoadSurface(nextX, nextZ) ? 1.54 : 1.68;
-              player.bobPhase += dt * walkSpd * (activeSprint ? 2.8 : 2.3);
-              player.pos.y = baseY + Math.abs(Math.sin(player.bobPhase)) * (activeSprint ? 0.095 : 0.055);
+              player.pos.x = nx;
+              player.pos.z = nz;
+              const groundY = isOnRoadSurface(nx, nz) ? 0.0 : 0.16;
 
-              sfx.stepAccum += dt * walkSpd;
-              if (sfx.stepAccum > 2.5) { sfx.stepAccum = 0; sfx.footstep(activeSprint); }
+              player.bobPhase += dt * (activeSprint ? 16.5 : 10.5);
+              player.pos.y = groundY + 1.54 + Math.sin(player.bobPhase) * (activeSprint ? 0.065 : 0.032);
+
+              sfx.stepAccum += dt * (activeSprint ? 1.85 : 1.0);
+              if (sfx.stepAccum >= 0.44) { sfx.stepAccum = 0; sfx.footstep(activeSprint); }
             } else {
-              const baseY = isOnRoadSurface(player.pos.x, player.pos.z) ? 1.54 : 1.68;
-              player.pos.y += (baseY - player.pos.y) * 0.15;
+              const groundY = isOnRoadSurface(player.pos.x, player.pos.z) ? 0.0 : 0.16;
+              player.pos.y += (groundY + 1.54 - player.pos.y) * Math.min(1, dt * 10);
             }
 
-            camera.position.set(player.pos.x, player.pos.y, player.pos.z);
-            camera.rotation.order = 'YXZ';
-            camera.rotation.y = player.yaw;
-            camera.rotation.x = player.pitch;
+            let bestCand = null;
+            let bestDist = 4.6;
+            for (let i = 0; i < bicycles.length; i++) {
+              const d = hyp(bicycles[i].mesh.position.x - player.pos.x, bicycles[i].mesh.position.z - player.pos.z);
+              if (d < bestDist) { bestDist = d; bestCand = { type: 'BIKE', entity: bicycles[i] }; }
+            }
+            for (let i = 0; i < motorcycles.length; i++) {
+              const m = motorcycles[i];
+              if (m.destroyed || (!m.isParked && m.currentSpeed > 3.5)) continue;
+              const d = hyp(m.mesh.position.x - player.pos.x, m.mesh.position.z - player.pos.z);
+              if (d < bestDist) { bestDist = d; bestCand = { type: 'MOTO', entity: m }; }
+            }
+            for (let i = 0; i < vehicles.length; i++) {
+              const v = vehicles[i];
+              if (v.currentSpeed > 5.0) continue;
+              const d = hyp(v.mesh.position.x - player.pos.x, v.mesh.position.z - player.pos.z);
+              if (d < bestDist + 1.2) { bestDist = d; bestCand = { type: v.type, entity: v }; }
+            }
+            if ((bestCand && !nearbyMountCandidate) || (!bestCand && nearbyMountCandidate) || (bestCand && nearbyMountCandidate && bestCand.entity !== nearbyMountCandidate.entity)) {
+              nearbyMountCandidate = bestCand;
+              updateMountUI();
+            } else {
+              nearbyMountCandidate = bestCand;
+            }
           }
 
           if (viewmodelGroup) {
-            viewmodelGroup.visible = (!mountedVehicle && !isPhoneRaised);
-            const swingOffset = weaponSwingTimer > 0 ? Math.sin((weaponSwingTimer / 0.24) * Math.PI) : 0;
-            if (weaponSwingTimer > 0) weaponSwingTimer = Math.max(0, weaponSwingTimer - dt);
-
-            viewmodelGroup.position.set(
-              0.32 - swingOffset * 0.22,
-              -0.34 - swingOffset * 0.12 + Math.sin(player.bobPhase) * 0.012,
-              -0.52 - swingOffset * 0.18
-            );
-            viewmodelGroup.rotation.set(-swingOffset * 1.15, swingOffset * 0.55, swingOffset * 0.4);
+            if (weaponSwingTimer > 0) {
+              weaponSwingTimer = Math.max(0, weaponSwingTimer - dt);
+              const swingProg = Math.sin((1 - weaponSwingTimer / 0.24) * Math.PI);
+              viewmodelGroup.rotation.x = -swingProg * 1.15;
+              viewmodelGroup.rotation.z = swingProg * 0.65;
+              viewmodelGroup.position.z = -0.52 - swingProg * 0.22;
+            } else {
+              viewmodelGroup.rotation.x *= 0.82;
+              viewmodelGroup.rotation.z *= 0.82;
+              viewmodelGroup.position.z += (-0.52 - viewmodelGroup.position.z) * 0.2;
+              viewmodelGroup.position.y = -0.34 + Math.sin(player.bobPhase) * 0.012;
+            }
           }
 
           if (screenShake > 0) {
-            screenShake = Math.max(0, screenShake - dt);
-            camera.position.x += (Math.random() - 0.5) * screenShake * 1.4;
-            camera.position.y += (Math.random() - 0.5) * screenShake * 1.4;
+            screenShake = Math.max(0, screenShake - dt * 1.6);
+            camera.position.set(
+              player.pos.x + (Math.random() - 0.5) * screenShake,
+              player.pos.y + (Math.random() - 0.5) * screenShake,
+              player.pos.z + (Math.random() - 0.5) * screenShake
+            );
+          } else {
+            camera.position.set(player.pos.x, player.pos.y, player.pos.z);
           }
-
-          if (isPhoneRaised && _stampZoneId !== zone.id) { _stampZoneId = zone.id; viewfinderStamp.textContent = `2026.12.03 · ${zone.full}`; }
+          camera.rotation.y = player.yaw;
+          camera.rotation.x = player.pitch;
 
           for (let i = projectiles.length - 1; i >= 0; i--) {
             const pr = projectiles[i];
             pr.life -= dt;
-            pr.vy -= 14 * dt;
+            pr.vy -= 14.0 * dt;
             pr.mesh.position.x += pr.vx * dt;
             pr.mesh.position.y += pr.vy * dt;
             pr.mesh.position.z += pr.vz * dt;
 
-            let exploded = (pr.life <= 0 || pr.mesh.position.y <= 0.15);
-            for (let m = 0; m < motorcycles.length; m++) {
-              const b = motorcycles[m];
-              if (b.destroyed) continue;
-              if (hyp(b.mesh.position.x - pr.mesh.position.x, b.mesh.position.z - pr.mesh.position.z) < 2.6 && Math.abs(pr.mesh.position.y - 0.9) < 2.0) {
+            let exploded = false;
+            for (let j = 0; j < motorcycles.length; j++) {
+              const b = motorcycles[j];
+              if (b.destroyed || (mountedVehicle && mountedVehicle.entity === b)) continue;
+              if (hyp(pr.mesh.position.x - b.mesh.position.x, pr.mesh.position.z - b.mesh.position.z) < 2.2 && pr.mesh.position.y < 2.4) {
                 destroyViolatingMotorcycle(b, '폭죽/벽돌 런처');
                 exploded = true;
                 break;
               }
             }
-            if (exploded) {
+
+            if (!exploded && (pr.mesh.position.y <= 0.1 || pr.life <= 0)) {
               sfx.explosion();
-              spawnDebrisBurst(pr.mesh.position.x, Math.max(0.4, pr.mesh.position.y), pr.mesh.position.z, 0xf97316, 16);
+              spawnDebrisBurst(pr.mesh.position.x, 0.4, pr.mesh.position.z, 0xf97316, 12);
+              exploded = true;
+            }
+
+            if (exploded) {
               scene.remove(pr.mesh);
               projectiles.splice(i, 1);
             }
           }
 
-          if (!mountedVehicle) {
-            let candType = null, candEnt = null, minD = 5.5;
-            for (let i = 0; i < bicycles.length; i++) {
-              const d = hyp(bicycles[i].mesh.position.x - player.pos.x, bicycles[i].mesh.position.z - player.pos.z);
-              if (d < minD) { minD = d; candType = 'BIKE'; candEnt = bicycles[i]; }
-            }
-            for (let i = 0; i < motorcycles.length; i++) {
-              if (motorcycles[i].destroyed) continue;
-              const d = hyp(motorcycles[i].mesh.position.x - player.pos.x, motorcycles[i].mesh.position.z - player.pos.z);
-              if (d < minD) { minD = d; candType = 'MOTO'; candEnt = motorcycles[i]; }
-            }
-            for (let i = 0; i < vehicles.length; i++) {
-              const d = hyp(vehicles[i].mesh.position.x - player.pos.x, vehicles[i].mesh.position.z - player.pos.z);
-              if (d < minD + 1.2) { minD = d; candType = vehicles[i].type; candEnt = vehicles[i]; }
-            }
-            const curEnt = nearbyMountCandidate ? nearbyMountCandidate.entity : null;
-            if (candEnt !== curEnt) {
-              nearbyMountCandidate = candEnt ? { type: candType, entity: candEnt } : null;
-              updateMountUI();
-            }
-          }
-
           for (let i = 0; i < destructibles.length; i++) {
             const p = destructibles[i];
-            if (!p.broken || !p.mesh.visible) continue;
-            p.fallTimer -= dt; p.vy -= 18 * dt;
-            p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
-            p.mesh.rotation.x += p.rotVel * dt; p.mesh.rotation.z += p.rotVel * 0.7 * dt;
-            if (p.fallTimer <= 0) p.mesh.visible = false;
+            if (!p.broken || p.fallTimer > 2.2) continue;
+            p.fallTimer += dt;
+            p.vy -= 18 * dt;
+            p.mesh.position.x += p.vx * dt;
+            p.mesh.position.y = Math.max(-2.5, p.mesh.position.y + p.vy * dt);
+            p.mesh.position.z += p.vz * dt;
+            p.mesh.rotation.x += p.rotVel * dt;
+            p.mesh.rotation.z += p.rotVel * 0.7 * dt;
           }
 
           for (let i = 0; i < MAX_PARTICLES; i++) {
             const pt = particlePool[i];
             if (!pt.mesh.visible) continue;
             pt.life -= dt;
-            if (pt.life <= 0) { pt.mesh.visible = false; continue; }
-            pt.vy -= 22 * dt;
-            pt.mesh.position.x += pt.vx * dt; pt.mesh.position.y += pt.vy * dt; pt.mesh.position.z += pt.vz * dt;
-            pt.mesh.rotation.x += pt.rx * dt; pt.mesh.rotation.y += pt.ry * dt;
-            if (pt.mesh.position.y < 0.1) { pt.mesh.position.y = 0.1; pt.vy *= -0.35; }
+            pt.vy -= 19.6 * dt;
+            pt.mesh.position.x += pt.vx * dt;
+            pt.mesh.position.y += pt.vy * dt;
+            pt.mesh.position.z += pt.vz * dt;
+            pt.mesh.rotation.x += pt.rx * dt;
+            pt.mesh.rotation.y += pt.ry * dt;
+            if (pt.mesh.position.y < 0.12) { pt.mesh.position.y = 0.12; pt.vy *= -0.35; pt.vx *= 0.7; pt.vz *= 0.7; }
+            if (pt.life <= 0) pt.mesh.visible = false;
           }
 
           for (let i = vehicles.length - 1; i >= 0; i--) {
-            const v = vehicles[i];
-            if (v.playerControlled) continue;
-            const dPlayer = hyp(v.mesh.position.x - player.pos.x, v.mesh.position.z - player.pos.z);
-            if (dPlayer > 210) { scene.remove(v.mesh); vehicles.splice(i, 1); spawnVehicle(); continue; }
+            const car = vehicles[i];
+            if (car.playerControlled) continue;
 
-            let targetSpd = v.baseSpeed;
-            if (v.axis === 'NS') {
-              for (let t = 0; t < trafficLights.length; t++) {
-                const tl = trafficLights[t];
-                if (tl.state === 'RED' || tl.state === 'YELLOW') {
-                  const dStop = ((tl.z + (v.dir === 1 ? -3.8 : 3.8)) - v.mesh.position.z) * v.dir - v.length * 0.5;
-                  if (dStop > -0.5 && dStop < 11.5) targetSpd = Math.min(targetSpd, Math.max(0, (dStop - 1.2) * 1.6));
-                }
+            tryIntersectionTurn(car, dt, false);
+
+            let desiredSpeed = car.baseSpeed;
+            if (car.axis === 'NS') {
+              for (let j = 0; j < trafficLights.length; j++) {
+                const tl = trafficLights[j];
+                if (Math.abs(tl.x - car.roadCoord) > 5) continue;
+                const d = (tl.z - car.mesh.position.z) * car.dir;
+                if (d > 2.5 && d < 24 && (tl.state === 'RED' || tl.state === 'YELLOW')) { desiredSpeed = 0; break; }
               }
-              v.currentSpeed += (targetSpd - v.currentSpeed) * Math.min(1, dt * 4.5);
-              v.mesh.position.z += v.dir * v.currentSpeed * dt;
-            } else {
-              v.currentSpeed += (targetSpd - v.currentSpeed) * Math.min(1, dt * 4.5);
-              v.mesh.position.x += v.dir * v.currentSpeed * dt;
+            }
+            for (let j = 0; j < vehicles.length; j++) {
+              const o = vehicles[j];
+              if (o === car || o.axis !== car.axis || o.dir !== car.dir) continue;
+              if (car.axis === 'NS' && Math.abs(o.mesh.position.x - car.mesh.position.x) < 1.5) {
+                const gap = (o.mesh.position.z - car.mesh.position.z) * car.dir;
+                if (gap > 0 && gap < (car.length + o.length) * 0.5 + 6.5) desiredSpeed = Math.min(desiredSpeed, o.currentSpeed * 0.8);
+              } else if (car.axis === 'EW' && Math.abs(o.mesh.position.z - car.mesh.position.z) < 1.5) {
+                const gap = (o.mesh.position.x - car.mesh.position.x) * car.dir;
+                if (gap > 0 && gap < (car.length + o.length) * 0.5 + 6.5) desiredSpeed = Math.min(desiredSpeed, o.currentSpeed * 0.8);
+              }
+            }
+            if (hyp(car.mesh.position.x - player.pos.x, car.mesh.position.z - player.pos.z) < 9.5) desiredSpeed = 0;
+
+            car.currentSpeed += (desiredSpeed - car.currentSpeed) * Math.min(1, dt * 5.0);
+            if (car.axis === 'NS') car.mesh.position.z += car.dir * car.currentSpeed * dt;
+            else car.mesh.position.x += car.dir * car.currentSpeed * dt;
+
+            if (hyp(car.mesh.position.x - player.pos.x, car.mesh.position.z - player.pos.z) > 220 || Math.abs(car.mesh.position.z) > WORLD_MAX_Z || Math.abs(car.mesh.position.x) > WORLD_MAX_X) {
+              scene.remove(car.mesh); vehicles.splice(i, 1); spawnVehicle();
             }
           }
-          for (let k = 0; k < 3 && vehicles.length < 12; k++) spawnVehicle();
 
-          for (let i = pedestrians.length - 1; i >= 0; i--) {
-            const p = pedestrians[i];
-            const dP = hyp(p.group.position.x - player.pos.x, p.group.position.z - player.pos.z);
-            if (dP > 170) { scene.remove(p.group); pedestrians.splice(i, 1); spawnPedestrian(); continue; }
-            p.group.visible = dP < 125;
-            if (!p.group.visible) continue;
-
-            p.group.position.z += p.dir * p.speed * dt;
-            p.group.rotation.y = p.dir === 1 ? 0 : Math.PI;
-            if (dP < 80) {
-              p.walkPhase += dt * p.speed * 5.2;
-              const sw = Math.sin(p.walkPhase) * 0.48;
-              p.leftLeg.rotation.x = sw; p.rightLeg.rotation.x = -sw;
-              p.leftArm.rotation.x = -sw * 0.75; p.rightArm.rotation.x = sw * 0.75;
-            }
-          }
-          while (pedestrians.length < 28) spawnPedestrian();
-
-          let movingCount = 0;
           for (let i = motorcycles.length - 1; i >= 0; i--) {
             const bike = motorcycles[i];
-            if (bike.destroyed) {
-              bike.deadTimer = (bike.deadTimer || 0) + dt;
-              if (bike.deadTimer > 3 && !(mountedVehicle && mountedVehicle.entity === bike)) {
-                scene.remove(bike.mesh);
-                if (nearbyMountCandidate && nearbyMountCandidate.entity === bike) { nearbyMountCandidate = null; updateMountUI(); }
-                motorcycles.splice(i, 1);
-              }
-              continue;
-            }
-            if (mountedVehicle && mountedVehicle.entity === bike) continue;
-            if (!bike.isParked) movingCount++;
+            if (bike.destroyed || (mountedVehicle && mountedVehicle.entity === bike)) continue;
 
             if (Math.abs(bike.knockVx) > 0.05 || Math.abs(bike.knockVz) > 0.05) {
               bike.mesh.position.x += bike.knockVx * dt;
               bike.mesh.position.z += bike.knockVz * dt;
-              bike.knockVx *= Math.pow(0.08, dt);
-              bike.knockVz *= Math.pow(0.08, dt);
+              bike.knockVx *= Math.pow(0.05, dt);
+              bike.knockVz *= Math.pow(0.05, dt);
             }
 
             if (bike.confronting) {
               const dx = player.pos.x - bike.mesh.position.x;
               const dz = player.pos.z - bike.mesh.position.z;
               const dist = hyp(dx, dz);
-              if (activeConfrontation) { activeConfrontation.distance = dist; confrontDistBadge.textContent = `거리 ${dist.toFixed(1)}m`; }
-              if (dist > 2.2) { bike.mesh.position.x += (dx / dist) * 1.6 * dt; bike.mesh.position.z += (dz / dist) * 1.6 * dt; }
-              bike.mesh.rotation.y = Math.atan2(-dx, -dz);
+              if (dist > 3.6) {
+                bike.mesh.position.x += (dx / dist) * 5.2 * dt;
+                bike.mesh.position.z += (dz / dist) * 5.2 * dt;
+                bike.mesh.rotation.y = Math.atan2(-dx, -dz);
+              }
+              if (activeConfrontation && activeConfrontation.bike === bike) {
+                activeConfrontation.distance = dist;
+                setText(confrontDistBadge, `거리 ${dist.toFixed(1)}m`);
+              }
               continue;
             }
 
-            if (isPhoneRaised && !activeConfrontation && !bike.captured) {
-              const dCam = camera.position.distanceTo(bike.mesh.position);
-              const isAimed = lockedTarget && lockedTarget.type === 'MOTO' && lockedTarget.entity === bike;
-              if (dCam < 14.0 && isAimed) {
-                bike.suspicion += dt;
-                bike.alertMark.visible = bike.suspicion > bike.suspicionThreshold * 0.55;
-                if (bike.suspicion >= bike.suspicionThreshold && !bike.suspicionEvaluated) {
-                  bike.suspicionEvaluated = true;
-                  if (shouldTriggerConfrontation()) {
-                    triggerConfrontation(bike, bike.isParked ? '"어? 아까부터 제 오토바이 옆에서 핸드폰 들고 계속 보고 계시는데 뭐하시는 거예요?"' : '"어? 아까부터 제 배달 오토바이 계속 찍으시는 거죠? 당장 지워주세요!"');
-                    break;
+            if (isPhoneRaised && !bike.captured && !bike.suspicionEvaluated) {
+              const dist = camera.position.distanceTo(bike.mesh.position);
+              if (dist < 22) {
+                _tmpProj.copy(bike.mesh.position); _tmpProj.y += 0.9; _tmpProj.project(camera);
+                if (_tmpProj.z > 0 && _tmpProj.z < 1 && hyp(_tmpProj.x, _tmpProj.y) < 0.34) {
+                  bike.suspicion += dt * (dist < 11 ? 1.45 : 1.0);
+                  if (bike.suspicion >= bike.suspicionThreshold) {
+                    bike.suspicionEvaluated = true;
+                    if (shouldTriggerConfrontation()) {
+                      triggerConfrontation(bike, '"어? 아까부터 10초 가까이 핸드폰 들고 제 오토바이 계속 찍으시는 거죠? 당장 지워주세요!"');
+                      continue;
+                    }
                   }
-                }
-              } else {
-                bike.suspicion = Math.max(0, bike.suspicion - dt * 1.4);
-                if (bike.suspicion < bike.suspicionThreshold * 0.4) bike.alertMark.visible = false;
-              }
-            } else {
-              bike.alertMark.visible = false;
-            }
+                } else bike.suspicion = Math.max(0, bike.suspicion - dt * 0.7);
+              } else bike.suspicion = Math.max(0, bike.suspicion - dt * 0.7);
+            } else if (!isPhoneRaised) bike.suspicion = Math.max(0, bike.suspicion - dt * 1.2);
 
             if (bike.isParked) continue;
 
-            if (hyp(bike.mesh.position.x - player.pos.x, bike.mesh.position.z - player.pos.z) > 210) {
-              scene.remove(bike.mesh); motorcycles.splice(i, 1); continue;
-            }
+            tryIntersectionTurn(bike, dt, true);
 
-            let targetSpd = bike.baseSpeed;
-            if (bike.violationKey === 'RED_LIGHT') {
-              for (let t = 0; t < trafficLights.length; t++) {
-                const tl = trafficLights[t];
-                if (tl.state === 'RED' && Math.abs(bike.mesh.position.z - tl.z) < 9.5) {
-                  targetSpd = bike.baseSpeed * 1.25;
+            let desiredSpeed = bike.baseSpeed;
+            if (bike.axis === 'NS') {
+              for (let j = 0; j < trafficLights.length; j++) {
+                const tl = trafficLights[j];
+                if (Math.abs(tl.x - bike.roadCoord) > 5) continue;
+                const d = (tl.z - bike.mesh.position.z) * bike.dir;
+                if (d > 2.0 && d < 20 && (tl.state === 'RED' || tl.state === 'YELLOW')) {
+                  if (bike.violationKey === 'RED_LIGHT' || bike.violationKey === 'CROSSWALK_OBSTRUCT') {
+                    desiredSpeed = bike.baseSpeed * 1.22;
+                  } else {
+                    desiredSpeed = 0;
+                  }
                   break;
                 }
               }
-            }
-
-            bike.currentSpeed += (targetSpd - bike.currentSpeed) * Math.min(1, dt * 4.0);
-            if (bike.axis === 'NS') {
+              bike.currentSpeed += (desiredSpeed - bike.currentSpeed) * Math.min(1, dt * 6.0);
               bike.mesh.position.z += bike.dir * bike.currentSpeed * dt;
+
               if (bike.violationKey === 'RECKLESS_WEAVE') {
-                bike.weavePhase += dt * 5.2;
-                bike.mesh.position.x = (bike.dir === 1 ? -1 : 1) * (bike.laneOffset + Math.sin(bike.weavePhase) * 2.2);
+                bike.weavePhase += dt * 4.5;
+                bike.mesh.position.x = bike.roadCoord + (bike.dir === 1 ? -1 : 1) * (4.8 + Math.sin(bike.weavePhase) * 3.2);
+                bike.mesh.rotation.z = Math.cos(bike.weavePhase) * 0.14;
               }
             } else {
+              bike.currentSpeed += (desiredSpeed - bike.currentSpeed) * Math.min(1, dt * 6.0);
               bike.mesh.position.x += bike.dir * bike.currentSpeed * dt;
-              if (bike.violationKey === 'RECKLESS_WEAVE') {
-                bike.weavePhase += dt * 5.2;
-                bike.mesh.position.z = bike.crossZ + (bike.dir === 1 ? 1 : -1) * (bike.laneOffset + Math.sin(bike.weavePhase) * 2.2);
-              }
+            }
+
+            if (hyp(bike.mesh.position.x - player.pos.x, bike.mesh.position.z - player.pos.z) > 205 || Math.abs(bike.mesh.position.z) > WORLD_MAX_Z || Math.abs(bike.mesh.position.x) > WORLD_MAX_X) {
+              scene.remove(bike.mesh); motorcycles.splice(i, 1); spawnMotorcycle();
             }
           }
-          for (let k = 0; k < 2 && movingCount < 8; k++) { spawnMotorcycle(); movingCount++; }
 
+          for (let i = 0; i < pedestrians.length; i++) {
+            const p = pedestrians[i];
+            p.group.position.z += p.dir * p.speed * dt;
+            p.walkPhase += dt * 7.5;
+            const sw = Math.sin(p.walkPhase) * 0.48;
+            p.leftLeg.rotation.x = sw; p.rightLeg.rotation.x = -sw;
+            p.leftArm.rotation.x = -sw * 0.65; p.rightArm.rotation.x = sw * 0.65;
+
+            if (p.group.position.z - player.pos.z > 105) p.group.position.z = player.pos.z - 100;
+            else if (p.group.position.z - player.pos.z < -105) p.group.position.z = player.pos.z + 100;
+          }
+
+          if (zone.id !== _stampZoneId) { _stampZoneId = zone.id; setText(viewfinderStamp, `2026.12.03 · ${zone.full}`); }
           updateTargetingSystems();
 
-          minimapFrameSkip++;
-          if (minimapFrameSkip >= 2) { minimapFrameSkip = 0; renderMinimap(); }
+          minimapFrameSkip = (minimapFrameSkip + 1) % 3;
+          if (minimapFrameSkip === 0) {
+            renderMinimap();
+            if (isWorldMapOpen) renderFullWorldMap();
+          }
         }
 
         renderer.render(scene, camera);
       }
 
       window.addEventListener('resize', () => {
-        if (renderer && camera) {
-          camera.aspect = window.innerWidth / window.innerHeight;
-          camera.updateProjectionMatrix();
-          applyPixelRatio();
-        }
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        applyPixelRatio();
       });
 
       refreshIntroStats();
-      if (typeof THREE !== 'undefined') {
-        initThreeWorld();
-        if (!loopStarted) { loopStarted = true; animate(); }
-      }
+      if (window.__threeReady) { initThreeWorld(); loopStarted = true; animate(); }
     })();
   </script>
 </body>
