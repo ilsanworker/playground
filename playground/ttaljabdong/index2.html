@@ -57,6 +57,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d131c;font-family:
 #btn-main.cam{background:linear-gradient(135deg,#ef4444,#dc2626);border-color:#fca5a5}
 #btn-main.atk{background:linear-gradient(135deg,#f59e0b,#d97706);border-color:#fde68a}
 #btn-ride{display:none;background:linear-gradient(135deg,#10b981,#059669);border-color:#6ee7b7}
+#btn-ride.riding{display:flex;background:linear-gradient(135deg,#f97316,#ea580c);border-color:#fdba74}
 
 .modal{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 25%,#1e293b,#090d16);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center}
 .card{width:100%;max-width:410px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px;backdrop-filter:blur(16px);box-shadow:0 20px 50px rgba(0,0,0,.55)}
@@ -200,6 +201,16 @@ const updateIntroRank = ()=>{
 updateIntroRank();
 
 const SW_Y = 0.16;
+const CROSS_Z = [-260, -60, 160];
+const MAP_HALF = 420;
+
+// 좌표 (x, z) 기준 정확한 바닥 높이 반환 (부유 현상 방지)
+const getGroundY = (x, z)=>{
+  const nearCross = CROSS_Z.some(cz=>Math.abs(z - cz) < 10.5);
+  const onSidewalk = !nearCross && Math.abs(x) >= 10.2 && Math.abs(x) <= 20.5;
+  return onSidewalk ? SW_Y : 0;
+};
+
 const state = {
   playing:false, camUp:false, running:false, weapon:0,
   score:0, count:0, logs:[],
@@ -277,14 +288,12 @@ const makeSidewalkTex = ()=>{
   return tex;
 };
 
-const CROSS_Z = [-260, -60, 160];
-const MAP_HALF = 420;
 const props = [], parkedBikes = [], aiBikes = [], aiCars = [], peds = [], projectiles = [], particles = [], trafficLights = [];
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400,1400), new THREE.MeshLambertMaterial({color:0x4b5563}));
 ground.rotation.x=-Math.PI/2; scene.add(ground);
 
-// 일산호수공원 수면 & 산책로 (지면 밀착)
+// 일산호수공원 수면 & 산책로
 const lakeTrail = new THREE.Mesh(new THREE.PlaneGeometry(224, 224), new THREE.MeshLambertMaterial({color:0xb91c1c}));
 lakeTrail.rotation.x=-Math.PI/2; lakeTrail.position.set(135, 0.02, 300); scene.add(lakeTrail);
 const lake = new THREE.Mesh(new THREE.PlaneGeometry(208, 208), new THREE.MeshLambertMaterial({color:0x0284c7}));
@@ -359,7 +368,7 @@ addBldg(-42, 265, 44, 26, 95, 0xcbd5e1, '현대백화점 · 킨텍스', '#0369a1
 addBldg(-42, 385, 42, 18, 70, 0x0284c7, '킨텍스역 GTX-A 출구', '#1d4ed8', '제1·2전시장 연결');
 
 const addProp = (type, x, z)=>{
-  const g = new THREE.Group(); g.position.set(x, SW_Y, z);
+  const g = new THREE.Group(); g.position.set(x, getGroundY(x,z), z);
   if(type==='tree'){
     g.add(mkBox(0.45,3.2,0.45,0x78350f,0,1.6,0));
     g.add(mkBox(2.6,2.6,2.6,0x16a34a,0,3.8,0));
@@ -412,7 +421,7 @@ for(let i=0;i<24;i++){
   let vType = PARK_TYPES[i % PARK_TYPES.length];
   if(Math.abs(z+260)<45) vType = 'SCHOOL_ZONE';
   const mesh = makeBikeMesh(vType, true);
-  mesh.position.set(x, SW_Y, z);
+  mesh.position.set(x, getGroundY(x,z), z);
   mesh.rotation.y = Math.random()*Math.PI*2;
   scene.add(mesh);
   parkedBikes.push({mesh, vType, reported:false, hp:60, dead:false, isParked:true});
@@ -429,7 +438,7 @@ for(let i=0;i<28;i++){
   else if(vType==='BUS_LANE') laneX = 2.4;
   const z = -390 + i*29;
   const mesh = makeBikeMesh(vType, false);
-  mesh.position.set(laneX, vType==='SIDEWALK_RUN'?SW_Y:0, z);
+  mesh.position.set(laneX, getGroundY(laneX,z), z);
   mesh.rotation.y = dir>0 ? 0 : Math.PI;
   scene.add(mesh);
   aiBikes.push({
@@ -447,7 +456,7 @@ for(let i=0;i<14;i++){
   g.add(mkBox(isBus?2.5:1.9, isBus?2.9:1.4, isBus?8.5:4.3, col, 0, isBus?1.45:0.7, 0));
   const x = isBus ? 2.4 : dir * 6.8;
   const z = -350 + i*52;
-  g.position.set(x, 0, z);
+  g.position.set(x, getGroundY(x,z), z);
   g.rotation.y = dir>0 ? 0 : Math.PI;
   scene.add(g);
   aiCars.push({mesh:g, dir:isBus?1:dir, x, speed:isBus?12:15+Math.random()*6, isBus});
@@ -460,7 +469,7 @@ for(let i=0;i<28;i++){
   const side = i%2===0 ? -1 : 1;
   const x = side * (13 + (i%3)*1.4);
   const z = -340 + i*25;
-  g.position.set(x, SW_Y, z);
+  g.position.set(x, getGroundY(x,z), z);
   scene.add(g);
   peds.push({mesh:g, dir:i%2===0?1:-1, baseX:x, speed:1.6+Math.random()*0.8});
 }
@@ -600,6 +609,17 @@ const triggerMainAction = ()=>{
   }
 };
 
+const syncRideBtn = ()=>{
+  if(state.vehicle){
+    rideBtn.className = 'btn-act riding';
+    rideBtn.innerHTML = '🚶<br>내리기';
+  }else{
+    rideBtn.className = 'btn-act';
+    rideBtn.style.display = findNearestRide() ? 'flex' : 'none';
+    rideBtn.innerHTML = '🚗<br>타기';
+  }
+};
+
 const toggleCamera = (on)=>{
   state.camUp = on;
   document.getElementById('vf').classList.toggle('active', on);
@@ -634,21 +654,24 @@ window.addEventListener('mouseup', ()=>setRun(false));
 const rideBtn = document.getElementById('btn-ride');
 rideBtn.addEventListener('click', ()=>{
   if(state.vehicle){
-    state.pos.x += 2.2; state.pos.y = SW_Y + 1.7;
+    const exitX = state.pos.x + (state.pos.x >= 0 ? 2.4 : -2.4);
+    state.pos.x = Math.max(-MAP_HALF, Math.min(MAP_HALF, exitX));
+    state.pos.y = getGroundY(state.pos.x, state.pos.z) + 1.7;
     state.vehicle = null;
-    rideBtn.innerHTML = '🚗<br>타기';
+    syncRideBtn();
+    showToast('하차 완료', '다시 산책 모드로 전환되었습니다', 0, '도보 이동', true);
     return;
   }
   const near = findNearestRide();
   if(near){
     state.vehicle = near;
-    rideBtn.innerHTML = '🚶<br>내리기';
-    showToast('탈것 탑승!', '차량으로 사물을 들이받으면 파괴할 수 있습니다', 0, '이동 속도 대폭 상승', true);
+    syncRideBtn();
+    showToast('탈것 탑승!', '내리기 버튼(또는 F키)으로 언제든 내릴 수 있습니다', 0, '차량 사물 파괴 가능', true);
   }
 });
 
 const findNearestRide = ()=>{
-  let best = null, bd = 6.0;
+  let best = null, bd = 6.5;
   for(const c of aiCars){
     const d = state.pos.distanceTo(c.mesh.position);
     if(d < bd){ bd=d; best={type:c.isBus?'bus':'car', mesh:c.mesh, speed:c.isBus?28:34}; }
@@ -661,7 +684,6 @@ const findNearestRide = ()=>{
   return best;
 };
 
-// 플로팅 다이나믹 조이스틱 (터치 지점에 중심 자동 생성)
 const joyPad = document.getElementById('joy-pad'), joyBase = document.getElementById('joy-base'), joyKnob = document.getElementById('joy-knob');
 joyPad.addEventListener('touchstart', e=>{
   e.stopPropagation();
@@ -733,6 +755,7 @@ document.getElementById('btn-start').addEventListener('click', ()=>{
   document.getElementById('hud-top').style.display='flex';
   document.getElementById('hud-bot').style.display='flex';
   state.playing = true;
+  syncRideBtn();
 });
 
 document.getElementById('tk-law').addEventListener('click', ()=>{
@@ -816,22 +839,23 @@ const animate = (now)=>{
     }
 
     if(state.vehicle){
-      state.pos.y = state.vehicle.type==='bus' ? 2.5 : 1.5;
-      state.vehicle.mesh.position.set(state.pos.x, 0, state.pos.z);
+      const gy = getGroundY(state.pos.x, state.pos.z);
+      state.pos.y = gy + (state.vehicle.type==='bus' ? 2.5 : 1.5);
+      state.vehicle.mesh.position.set(state.pos.x, gy, state.pos.z);
       state.vehicle.mesh.rotation.y = state.yaw + Math.PI;
       if(state.vehicle.type !== 'bike'){
         for(const p of props){
           if(!p.broken && Math.hypot(p.x - state.pos.x, p.z - state.pos.z) < 2.4){
             p.broken = true; p.mesh.visible = false;
-            spawnExplosion(new THREE.Vector3(p.x,0.5,p.z), 0x16a34a, 14);
+            spawnExplosion(new THREE.Vector3(p.x, gy+0.5, p.z), 0x16a34a, 14);
           }
         }
       }
+      syncRideBtn();
     }else{
-      const onSidewalk = Math.abs(state.pos.x) >= 10.15 && Math.abs(state.pos.x) <= 20.2 && !CROSS_Z.some(cz=>Math.abs(state.pos.z-cz)<11);
-      const baseEyeY = (onSidewalk ? SW_Y : 0) + 1.7;
+      const baseEyeY = getGroundY(state.pos.x, state.pos.z) + 1.7;
       state.pos.y = baseEyeY + (state.isMoving ? Math.sin(state.runBob) * (isRunningNow ? 0.09 : 0.04) : 0);
-      rideBtn.style.display = findNearestRide() ? 'flex' : 'none';
+      syncRideBtn();
     }
 
     if(state.swingTimer > 0) state.swingTimer = Math.max(0, state.swingTimer - dt);
@@ -863,6 +887,7 @@ const animate = (now)=>{
       b.mesh.position.z += b.dir * curSpd * dt;
       if(b.mesh.position.z > 410) b.mesh.position.z = -410;
       if(b.mesh.position.z < -410) b.mesh.position.z = 410;
+      b.mesh.position.y = getGroundY(b.mesh.position.x, b.mesh.position.z);
     }
 
     for(const c of aiCars){
@@ -871,11 +896,13 @@ const animate = (now)=>{
       if(!(nearCross && !state.signalGreenNS)) c.mesh.position.z += c.dir * c.speed * dt;
       if(c.mesh.position.z > 410) c.mesh.position.z = -410;
       if(c.mesh.position.z < -410) c.mesh.position.z = 410;
+      c.mesh.position.y = getGroundY(c.mesh.position.x, c.mesh.position.z);
     }
 
     for(const p of peds){
       p.mesh.position.z += p.dir * p.speed * dt;
       if(Math.abs(p.mesh.position.z) > 380) p.dir *= -1;
+      p.mesh.position.y = getGroundY(p.mesh.position.x, p.mesh.position.z);
     }
 
     for(let i=projectiles.length-1;i>=0;i--){
