@@ -1,0 +1,2903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PROJECT: KOREAN AIR OPERATIONS | 3D Combat Flight Open World</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Orbitron & Rajdhani & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #060b14;
+            --panel-bg: rgba(6, 14, 26, 0.86);
+            --cyan: #00f0ff;
+            --lime: #39ff14;
+            --amber: #ffaa00;
+            --danger: #ff2a4b;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            font-family: 'Rajdhani', 'Noto Sans KR', sans-serif;
+            color: #ffffff;
+            touch-action: none;
+        }
+
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .font-rajdhani { font-family: 'Rajdhani', 'Noto Sans KR', sans-serif; }
+
+        /* Military HUD Styling */
+        .hud-panel {
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 240, 255, 0.35);
+            box-shadow: 0 0 18px rgba(0, 240, 255, 0.12), inset 0 0 12px rgba(0, 240, 255, 0.08);
+            backdrop-filter: blur(8px);
+        }
+
+        .hud-btn {
+            background: linear-gradient(180deg, rgba(0, 240, 255, 0.16) 0%, rgba(6, 18, 34, 0.9) 100%);
+            border: 1px solid rgba(0, 240, 255, 0.55);
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0, 240, 255, 0.15);
+            transition: all 0.12s ease;
+            cursor: pointer;
+        }
+
+        .hud-btn:hover {
+            border-color: var(--cyan);
+            background: linear-gradient(180deg, rgba(0, 240, 255, 0.32) 0%, rgba(10, 30, 54, 0.95) 100%);
+            box-shadow: 0 0 16px rgba(0, 240, 255, 0.45);
+        }
+
+        .hud-btn:active, .hud-btn.active {
+            transform: scale(0.96);
+            border-color: var(--lime);
+            color: var(--lime);
+            box-shadow: 0 0 16px rgba(57, 255, 20, 0.5);
+        }
+
+        .hud-btn-danger {
+            background: linear-gradient(180deg, rgba(255, 42, 75, 0.28) 0%, rgba(45, 6, 14, 0.92) 100%);
+            border: 1px solid rgba(255, 42, 75, 0.75);
+            box-shadow: 0 0 18px rgba(255, 42, 75, 0.3);
+        }
+        .hud-btn-danger:active {
+            background: rgba(255, 42, 75, 0.65);
+            transform: scale(0.94);
+        }
+
+        .scanline {
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 240, 255, 0.03) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        /* Virtual Joystick */
+        #joystick-zone {
+            position: relative;
+            width: 136px;
+            height: 136px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 240, 255, 0.08) 0%, rgba(6, 14, 26, 0.65) 70%, rgba(0, 240, 255, 0.25) 100%);
+            border: 2px solid rgba(0, 240, 255, 0.45);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.15);
+        }
+
+        #joystick-knob {
+            position: absolute;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle at 35% 35%, #7af8ff, #0099b8);
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.8);
+            pointer-events: none;
+        }
+
+        /* Custom Scrollbar for Aircraft list */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(6, 11, 20, 0.8); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.45); border-radius: 4px; }
+
+        /* Portrait Warning Overlay */
+        #portrait-warning {
+            display: none;
+        }
+        @media screen and (orientation: portrait) and (max-width: 768px) {
+            #portrait-warning {
+                display: flex;
+            }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.75; }
+            50% { opacity: 1; }
+        }
+        .animate-pulse-glow {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#060b14] text-white overflow-hidden">
+
+    <!-- Portrait Orientation Prompt for Mobile -->
+    <div id="portrait-warning" class="fixed inset-0 z-[9999] bg-[#060b14] flex-col items-center justify-center p-6 text-center">
+        <div class="w-16 h-16 mb-4 border-2 border-[#00f0ff] rounded-xl flex items-center justify-center animate-bounce">
+            <svg class="w-9 h-9 text-[#00f0ff]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+        </div>
+        <h2 class="font-orbitron text-xl font-bold text-[#00f0ff] mb-2">LANDSCAPE MODE RECOMMENDED</h2>
+        <p class="text-sm text-gray-300 max-w-xs">최적의 전투 비행 조종을 위해 기기를 가로 모드(Landscape)로 회전해 주세요.</p>
+    </div>
+
+    <!-- Main 3D WebGL Canvas -->
+    <canvas id="game-canvas" class="fixed inset-0 w-full h-full block z-0"></canvas>
+    <div class="fixed inset-0 scanline z-10"></div>
+
+    <!-- Top Global Utility Bar (Fullscreen & Audio Toggle) -->
+    <div class="fixed top-2 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 pointer-events-auto">
+        <button id="btn-fullscreen" class="hud-btn px-2.5 py-1 rounded text-[11px] font-orbitron tracking-wider flex items-center gap-1" title="전체화면 전환">
+            <span>⛶ FULLSCREEN</span>
+        </button>
+        <button id="btn-audio-toggle" class="hud-btn px-2.5 py-1 rounded text-[11px] font-orbitron tracking-wider flex items-center gap-1" title="오디오 음소거/해제">
+            <span id="audio-status-text">🔊 AUDIO ON</span>
+        </button>
+    </div>
+
+    <!-- ==================== 1. MAIN MENU SCREEN ==================== -->
+    <div id="screen-main-menu" class="fixed inset-0 z-40 flex flex-col justify-between p-4 sm:p-8 bg-gradient-to-r from-[#060b14]/90 via-[#060b14]/55 to-transparent">
+        <!-- Header -->
+        <div class="mt-4 sm:mt-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00f0ff]/15 border border-[#00f0ff]/40 text-[#00f0ff] text-xs font-orbitron tracking-widest mb-2">
+                <span class="w-2 h-2 rounded-full bg-[#39ff14] animate-ping"></span>
+                ROKAF / USFK TACTICAL COMBAT SIMULATOR
+            </div>
+            <h1 class="font-orbitron text-3xl sm:text-5xl md:text-6xl font-black tracking-wider text-white drop-shadow-[0_0_20px_rgba(0,240,255,0.5)]">
+                KOREAN AIR <span class="text-[#00f0ff]">OPERATIONS</span>
+            </h1>
+            <p class="text-sm sm:text-base text-cyan-200/80 font-medium tracking-wide mt-1">
+                한반도 전역 3D 오픈월드 전투 비행 시뮬레이션 • OSAN AIR BASE (RKSO)
+            </p>
+        </div>
+
+        <!-- Center / Left Tactical Menu -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 my-auto">
+            <div class="flex flex-col gap-2.5 w-full max-w-xs sm:max-w-sm">
+                <button id="menu-new-op" class="hud-btn py-3.5 px-5 rounded-lg text-left flex items-center justify-between group">
+                    <div>
+                        <div class="font-orbitron text-base sm:text-lg font-bold text-[#39ff14] group-hover:translate-x-1 transition-transform">▶ NEW OPERATION</div>
+                        <div class="text-xs text-gray-300">오산 공군기지 출격 및 작전 개시</div>
+                    </div>
+                    <span class="font-orbitron text-xs text-[#39ff14]">SORTIE</span>
+                </button>
+
+                <button id="menu-aircraft" class="hud-btn py-3 px-5 rounded-lg text-left flex items-center justify-between group">
+                    <div>
+                        <div class="font-orbitron text-sm sm:text-base font-bold text-[#00f0ff] group-hover:translate-x-1 transition-transform">✈ AIRCRAFT SELECT</div>
+                        <div class="text-xs text-gray-300">전투기 기종 선택 및 3D 격납고 프리뷰</div>
+                    </div>
+                    <span id="menu-selected-jet" class="font-orbitron text-xs text-amber-300">KF-21</span>
+                </button>
+
+                <button id="menu-map" class="hud-btn py-3 px-5 rounded-lg text-left flex items-center justify-between group">
+                    <div>
+                        <div class="font-orbitron text-sm sm:text-base font-bold text-white group-hover:translate-x-1 transition-transform">🗺 MISSION MAP</div>
+                        <div class="text-xs text-gray-300">한반도 작전 지도 및 목표 도시 설정</div>
+                    </div>
+                    <span id="menu-selected-dest" class="font-orbitron text-xs text-[#00f0ff]">SEOUL</span>
+                </button>
+
+                <button id="menu-settings" class="hud-btn py-3 px-5 rounded-lg text-left flex items-center justify-between group">
+                    <div>
+                        <div class="font-orbitron text-sm sm:text-base font-bold text-gray-200 group-hover:translate-x-1 transition-transform">⚙ SETTINGS</div>
+                        <div class="text-xs text-gray-400">그래픽 품질, 시간대, 사운드 환경 설정</div>
+                    </div>
+                    <span class="font-orbitron text-xs text-gray-400">SYS</span>
+                </button>
+            </div>
+
+            <!-- Current Loadout Summary Card -->
+            <div class="hud-panel p-4 rounded-xl w-full sm:w-80 hidden md:block">
+                <div class="text-xs font-orbitron text-[#00f0ff] border-b border-cyan-500/30 pb-1.5 mb-2.5 flex justify-between">
+                    <span>BRIEFING STATUS</span>
+                    <span class="text-[#39ff14]">READY</span>
+                </div>
+                <div class="space-y-1.5 text-sm">
+                    <div class="flex justify-between"><span class="text-gray-400">BASE:</span><span class="font-bold">OSAN AB (평택 오산)</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">AIRCRAFT:</span><span id="brief-aircraft" class="font-bold text-[#00f0ff]">KF-21 Boramae</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">TARGET CITY:</span><span id="brief-target" class="font-bold text-[#39ff14]">SEOUL (서울)</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">TIME / WEATHER:</span><span id="brief-time" class="font-bold text-amber-300">DAYLIGHT / CLEAR</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Controls Guide -->
+        <div class="flex flex-wrap items-center justify-between text-[11px] text-gray-400 border-t border-cyan-500/20 pt-2">
+            <div>TOUCH: 좌측 조이스틱(기동) / 우측 스로틀 & 무장 • PC: W/S(피치) A/D(롤) Q/E(요) SHIFT/CTRL(가감속) SPACE(발사) C(카메라) M(지도)</div>
+            <div class="font-orbitron text-[#00f0ff]">23 CITIES • 3D PENINSULA ENGINE</div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. AIRCRAFT SELECT SCREEN ==================== -->
+    <div id="screen-aircraft" class="fixed inset-0 z-40 hidden flex-col justify-between p-4 sm:p-6 bg-[#060b14]/75 backdrop-blur-sm">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="font-orbitron text-xl sm:text-2xl font-bold text-[#00f0ff]">HANGAR // AIRCRAFT SELECTION</h2>
+                <p class="text-xs text-gray-300">출격할 전투기를 선택하십시오. 기종별 기동성, 최고 속도, 추력 및 외형이 실시간 반영됩니다.</p>
+            </div>
+            <button id="btn-aircraft-back" class="hud-btn px-4 py-2 rounded-lg font-orbitron text-xs sm:text-sm text-[#39ff14]">✔ CONFIRM & BACK</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 my-auto h-[72vh]">
+            <!-- Aircraft Roster List -->
+            <div id="aircraft-list" class="md:col-span-4 hud-panel rounded-xl p-2.5 overflow-y-auto space-y-1.5">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Center 3D Viewport Area (Transparent to show 3D Hangar Jet behind) -->
+            <div class="md:col-span-4 relative flex flex-col items-center justify-end pb-3 pointer-events-none">
+                <div class="px-3 py-1 rounded-full bg-black/60 border border-cyan-500/40 text-[11px] font-orbitron text-[#00f0ff]">
+                    DRAG TO ROTATE 3D AIRFRAME
+                </div>
+            </div>
+
+            <!-- Right Specs Panel -->
+            <div class="md:col-span-4 hud-panel rounded-xl p-4 flex flex-col justify-between overflow-y-auto">
+                <div>
+                    <div class="flex items-center justify-between border-b border-cyan-500/30 pb-2 mb-3">
+                        <div>
+                            <span id="spec-role" class="text-[11px] font-orbitron px-2 py-0.5 rounded bg-[#00f0ff]/20 text-[#00f0ff]">MULTIROLE STEALTH</span>
+                            <h3 id="spec-name" class="font-orbitron text-lg sm:text-xl font-bold text-white mt-1">KF-21 Boramae</h3>
+                        </div>
+                        <span id="spec-nation" class="font-orbitron text-xs text-[#39ff14] border border-[#39ff14]/50 px-2 py-1 rounded">ROK</span>
+                    </div>
+
+                    <p id="spec-desc" class="text-xs sm:text-sm text-gray-300 leading-relaxed mb-4">
+                        대한민국이 독자 개발한 4.5세대 초음속 전투기. 뛰어난 선회 기동성과 첨단 항전 장비를 갖추고 있습니다.
+                    </p>
+
+                    <!-- Performance Bars -->
+                    <div class="space-y-3 text-xs font-orbitron">
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-gray-300">MAX SPEED (최고 속도)</span>
+                                <span id="spec-speed-val" class="text-[#00f0ff]">MACH 1.81 (1,200 KTS)</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                                <div id="spec-speed-bar" class="h-full bg-gradient-to-r from-cyan-500 to-[#00f0ff]" style="width: 82%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-gray-300">MOBILITY (기동성 / 선회력)</span>
+                                <span id="spec-agility-val" class="text-[#39ff14]">92 / 100</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                                <div id="spec-agility-bar" class="h-full bg-gradient-to-r from-green-500 to-[#39ff14]" style="width: 92%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-gray-300">MAX ALTITUDE (최고 상승고도)</span>
+                                <span id="spec-alt-val" class="text-amber-300">55,000 FT</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                                <div id="spec-alt-bar" class="h-full bg-gradient-to-r from-amber-500 to-amber-300" style="width: 85%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between mb-1">
+                                <span class="text-gray-300">THRUST / ACCEL (추력 가속)</span>
+                                <span id="spec-thrust-val" class="text-purple-300">TWIN F414 AFTERBURNER</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                                <div id="spec-thrust-bar" class="h-full bg-gradient-to-r from-purple-500 to-pink-400" style="width: 86%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="btn-sortie-from-hangar" class="hud-btn w-full py-2.5 mt-3 rounded-lg font-orbitron text-sm font-bold text-[#39ff14]">
+                    🚀 LAUNCH OPERATION WITH THIS JET
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. KOREAN PENINSULA TACTICAL MAP SCREEN ==================== -->
+    <div id="screen-map" class="fixed inset-0 z-50 hidden flex-col justify-between p-3 sm:p-5 bg-[#060b14]/92 backdrop-blur-md">
+        <!-- Top Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="font-orbitron text-lg sm:text-2xl font-bold text-[#00f0ff]">KOREAN PENINSULA TACTICAL MAP</h2>
+                <p class="text-xs text-gray-300">지도를 드래그/확대하고 목적지 도시를 터치하여 비행 경로를 설정하십시오. (23개 주요 도시 지원)</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-map-zoom-in" class="hud-btn px-3 py-1.5 rounded font-orbitron text-sm">+</button>
+                <button id="btn-map-zoom-out" class="hud-btn px-3 py-1.5 rounded font-orbitron text-sm">-</button>
+                <button id="btn-map-reset" class="hud-btn px-3 py-1.5 rounded font-orbitron text-xs">RESET</button>
+                <button id="btn-map-close" class="hud-btn px-4 py-1.5 rounded font-orbitron text-xs sm:text-sm text-[#39ff14]">✔ SET WAYPOINT</button>
+            </div>
+        </div>
+
+        <!-- Interactive Map & City Quick List -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 my-2 flex-1 min-h-0">
+            <!-- Map Canvas Container -->
+            <div class="md:col-span-9 relative hud-panel rounded-xl overflow-hidden flex items-center justify-center bg-[#030811]">
+                <canvas id="tactical-map-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+                <!-- Map Legend Overlay -->
+                <div class="absolute bottom-3 left-3 bg-[#060b14]/85 border border-cyan-500/40 rounded-lg p-2.5 text-[11px] space-y-1 pointer-events-none">
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#00f0ff] inline-block"></span> 대한민국 주요 도시 (16)</div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-[#ff2a4b] inline-block"></span> 북한 주요 도시 (7)</div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rotate-45 bg-[#39ff14] inline-block"></span> 선택된 목적지 (TARGET)</div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-amber-400 inline-block"></span> 휴전선 (MDL / DMZ)</div>
+                </div>
+            </div>
+
+            <!-- City Selector Sidebar -->
+            <div class="md:col-span-3 hud-panel rounded-xl p-3 flex flex-col min-h-0">
+                <div class="text-xs font-orbitron text-[#00f0ff] border-b border-cyan-500/30 pb-1.5 mb-2">
+                    TARGET WAYPOINT INFO
+                </div>
+                <div id="map-selected-info" class="bg-cyan-950/40 border border-cyan-500/30 rounded-lg p-2.5 mb-2 text-xs space-y-1">
+                    <div class="font-orbitron text-sm font-bold text-[#39ff14]" id="map-city-title">SEOUL (서울)</div>
+                    <div class="text-gray-300" id="map-city-landmarks">랜드마크: 롯데월드타워, 남산타워, 63빌딩, 광화문</div>
+                    <div class="flex justify-between text-cyan-200 pt-1 border-t border-cyan-500/20">
+                        <span id="map-city-dist">거리: 54 KM</span>
+                        <span id="map-city-bearing">방위: 352°</span>
+                    </div>
+                </div>
+                <div class="text-[11px] font-orbitron text-gray-400 mb-1">ALL CITIES (클릭하여 선택)</div>
+                <div id="map-city-list" class="flex-1 overflow-y-auto space-y-1 pr-1">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. SETTINGS MODAL ==================== -->
+    <div id="screen-settings" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#060b14]/85 backdrop-blur-md">
+        <div class="hud-panel rounded-2xl p-6 w-full max-w-md space-y-5">
+            <div class="flex items-center justify-between border-b border-cyan-500/30 pb-3">
+                <h2 class="font-orbitron text-xl font-bold text-[#00f0ff]">SYSTEM SETTINGS</h2>
+                <button id="btn-settings-close" class="hud-btn px-3 py-1 rounded font-orbitron text-xs">✕ CLOSE</button>
+            </div>
+
+            <div class="space-y-4 text-sm">
+                <!-- Time of Day -->
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-300 mb-1.5">TIME OF DAY (시간대 및 조명 환경)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button class="setting-time-btn hud-btn py-2 rounded font-orbitron text-xs active" data-time="day">☀ DAY</button>
+                        <button class="setting-time-btn hud-btn py-2 rounded font-orbitron text-xs" data-time="sunset">🌅 SUNSET</button>
+                        <button class="setting-time-btn hud-btn py-2 rounded font-orbitron text-xs" data-time="night">🌙 NIGHT</button>
+                    </div>
+                </div>
+
+                <!-- Graphics Quality -->
+                <div>
+                    <label class="block font-orbitron text-xs text-gray-300 mb-1.5">GRAPHICS & LOD QUALITY (그래픽 최적화)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button class="setting-gfx-btn hud-btn py-2 rounded font-orbitron text-xs" data-gfx="low">LOW (60FPS)</button>
+                        <button class="setting-gfx-btn hud-btn py-2 rounded font-orbitron text-xs active" data-gfx="medium">MEDIUM</button>
+                        <button class="setting-gfx-btn hud-btn py-2 rounded font-orbitron text-xs" data-gfx="high">ULTRA 3D</button>
+                    </div>
+                </div>
+
+                <!-- Master Volume -->
+                <div>
+                    <div class="flex justify-between font-orbitron text-xs text-gray-300 mb-1">
+                        <span>MASTER AUDIO VOLUME</span>
+                        <span id="setting-vol-label" class="text-[#00f0ff]">80%</span>
+                    </div>
+                    <input id="setting-volume" type="range" min="0" max="100" value="80" class="w-full accent-[#00f0ff]">
+                </div>
+
+                <!-- Invert Pitch -->
+                <div class="flex items-center justify-between pt-2 border-t border-cyan-500/20">
+                    <span class="font-orbitron text-xs text-gray-300">INVERT FLIGHT PITCH (상하 반전)</span>
+                    <button id="btn-invert-pitch" class="hud-btn px-3 py-1 rounded font-orbitron text-xs">NORMAL</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 5. IN-FLIGHT TACTICAL HUD ==================== -->
+    <div id="hud-overlay" class="fixed inset-0 z-30 hidden pointer-events-none">
+        
+        <!-- 3D Waypoint Target Marker (Projected onto 2D screen) -->
+        <div id="hud-3d-waypoint" class="absolute hidden -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none">
+            <div class="w-7 h-7 border-2 border-[#39ff14] rotate-45 flex items-center justify-center shadow-[0_0_12px_#39ff14]">
+                <div class="w-1.5 h-1.5 bg-[#39ff14]"></div>
+            </div>
+            <div class="mt-1.5 px-1.5 py-0.5 bg-[#060b14]/80 border border-[#39ff14]/60 rounded text-[10px] font-orbitron text-[#39ff14] whitespace-nowrap">
+                <span id="wp-marker-name">SEOUL</span> • <span id="wp-marker-dist">54KM</span>
+            </div>
+        </div>
+
+        <!-- Center Pitch Ladder & Crosshair Canvas -->
+        <canvas id="hud-reticle-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+        <!-- Cockpit Frame Overlay (Visible in FIRST PERSON mode) -->
+        <div id="cockpit-overlay" class="absolute inset-0 hidden pointer-events-none">
+            <svg class="w-full h-full" viewBox="0 0 1000 500" preserveAspectRatio="none">
+                <!-- Canopy Frame -->
+                <path d="M0,0 L120,0 L180,320 L820,320 L880,0 L1000,0 L1000,500 L0,500 Z" fill="rgba(4,9,17,0.88)" stroke="#00f0ff" stroke-width="1.5" stroke-opacity="0.45"/>
+                <!-- HUD Combiner Glass -->
+                <polygon points="360,70 640,70 665,295 335,295" fill="rgba(0,240,255,0.04)" stroke="#00f0ff" stroke-width="2" stroke-opacity="0.55"/>
+                <!-- Glare Shield & MFD Bezels -->
+                <rect x="200" y="325" width="600" height="175" rx="14" fill="#07101e" stroke="#1e3a5f" stroke-width="3"/>
+                <rect x="235" y="345" width="150" height="130" rx="6" fill="#030811" stroke="#00f0ff" stroke-width="1.5"/>
+                <rect x="425" y="345" width="150" height="130" rx="6" fill="#030811" stroke="#39ff14" stroke-width="1.5"/>
+                <rect x="615" y="345" width="150" height="130" rx="6" fill="#030811" stroke="#00f0ff" stroke-width="1.5"/>
+            </svg>
+            <!-- MFD Digital Readouts -->
+            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-8 text-[10px] font-orbitron text-[#39ff14]">
+                <div>ENG1: <span id="mfd-eng1">98%</span> | EGT: 640°C</div>
+                <div>FUEL: 8,420 LBS | G-LOAD: <span id="mfd-g">1.0G</span></div>
+                <div>RADAR: ACTIVE | RWR: CLEAR</div>
+            </div>
+        </div>
+
+        <!-- TOP-LEFT: Flight Telemetry & Navigation -->
+        <div class="absolute top-2.5 left-2.5 flex flex-col gap-1.5 pointer-events-auto">
+            <div class="hud-panel px-3 py-2 rounded-lg flex items-center gap-3 text-xs">
+                <div>
+                    <div class="text-[10px] text-gray-400 font-orbitron">AIRCRAFT</div>
+                    <div id="hud-aircraft-name" class="font-orbitron font-bold text-[#00f0ff]">KF-21</div>
+                </div>
+                <div class="h-6 w-px bg-cyan-500/30"></div>
+                <div>
+                    <div class="text-[10px] text-gray-400 font-orbitron">SPEED</div>
+                    <div class="font-orbitron font-bold text-white"><span id="hud-speed">0</span> <span class="text-[10px] text-cyan-300">KTS</span></div>
+                </div>
+                <div class="h-6 w-px bg-cyan-500/30"></div>
+                <div>
+                    <div class="text-[10px] text-gray-400 font-orbitron">ALTITUDE</div>
+                    <div class="font-orbitron font-bold text-white"><span id="hud-alt">120</span> <span class="text-[10px] text-cyan-300">FT</span></div>
+                </div>
+                <div class="h-6 w-px bg-cyan-500/30"></div>
+                <div>
+                    <div class="text-[10px] text-gray-400 font-orbitron">HEADING</div>
+                    <div class="font-orbitron font-bold text-[#39ff14]"><span id="hud-hdg">360</span>°</div>
+                </div>
+                <div class="h-6 w-px bg-cyan-500/30 hidden sm:block"></div>
+                <div class="hidden sm:block">
+                    <div class="text-[10px] text-gray-400 font-orbitron">FPS</div>
+                    <div id="hud-fps" class="font-orbitron font-bold text-gray-300">60</div>
+                </div>
+            </div>
+
+            <!-- Navigation Target Bar -->
+            <div class="hud-panel px-3 py-1.5 rounded-lg flex items-center gap-3 text-xs">
+                <span class="px-1.5 py-0.5 rounded bg-[#39ff14]/20 text-[#39ff14] font-orbitron text-[10px] font-bold">NAV</span>
+                <div>
+                    <span class="text-gray-400">TARGET:</span>
+                    <span id="hud-target-name" class="font-orbitron font-bold text-[#39ff14] ml-1">SEOUL</span>
+                </div>
+                <div>
+                    <span class="text-gray-400">DIST:</span>
+                    <span id="hud-target-dist" class="font-orbitron font-bold text-white ml-1">54.2 KM</span>
+                </div>
+                <div>
+                    <span class="text-gray-400">BRG:</span>
+                    <span id="hud-target-brg" class="font-orbitron font-bold text-[#00f0ff] ml-1">352°</span>
+                </div>
+                <div class="hidden sm:block">
+                    <span class="text-gray-400">ETA:</span>
+                    <span id="hud-target-eta" class="font-orbitron font-bold text-amber-300 ml-1">02:45</span>
+                </div>
+            </div>
+
+            <!-- Quick Action Buttons (Menu, Camera, Map) -->
+            <div class="flex items-center gap-1.5">
+                <button id="hud-btn-menu" class="hud-btn px-2.5 py-1.5 rounded font-orbitron text-[11px]">☰ MENU</button>
+                <button id="hud-btn-cam" class="hud-btn px-2.5 py-1.5 rounded font-orbitron text-[11px] text-[#00f0ff]">🎥 <span id="hud-cam-label">3RD PERSON</span></button>
+                <button id="hud-btn-map" class="hud-btn px-2.5 py-1.5 rounded font-orbitron text-[11px] text-[#39ff14]">🗺 MAP</button>
+            </div>
+        </div>
+
+        <!-- TOP-RIGHT: Real-Time Radar Minimap (Tap to expand Tactical Map) -->
+        <div class="absolute top-2.5 right-2.5 pointer-events-auto flex flex-col items-end">
+            <div id="minimap-wrapper" class="hud-panel p-1.5 rounded-xl cursor-pointer group relative" title="터치하여 전체 작전 지도 열기">
+                <canvas id="minimap-canvas" width="136" height="136" class="rounded-lg block bg-[#030811]"></canvas>
+                <div class="absolute bottom-2.5 left-3 right-3 flex justify-between text-[9px] font-orbitron text-[#00f0ff] pointer-events-none">
+                    <span>RADAR</span>
+                    <span class="group-hover:text-[#39ff14]">EXPAND ⛶</span>
+                </div>
+            </div>
+            <!-- Score / Destruction Counter -->
+            <div class="hud-panel px-2.5 py-1 rounded-lg mt-1.5 text-[11px] font-orbitron flex items-center gap-2">
+                <span class="text-gray-400">STRIKE SCORE:</span>
+                <span id="hud-score" class="text-amber-300 font-bold">0</span>
+            </div>
+        </div>
+
+        <!-- CENTER-TOP: Radio / Sortie / Arrival Alert Banner -->
+        <div id="hud-alert-banner" class="absolute top-24 left-1/2 -translate-x-1/2 hud-panel px-5 py-2 rounded-full border-[#39ff14] text-center transition-all duration-300 opacity-0 pointer-events-none">
+            <div id="hud-alert-title" class="font-orbitron text-xs sm:text-sm font-bold text-[#39ff14] tracking-wider">OSAN TOWER: CLEAR FOR TAKEOFF</div>
+            <div id="hud-alert-sub" class="text-[11px] text-gray-200">스로틀(ACCEL)을 올려 활주로 이륙 후 기수를 당기십시오.</div>
+        </div>
+
+        <!-- RUNWAY TAKEOFF SEQUENCE OVERLAY (Shown on runway start) -->
+        <div id="takeoff-guide-box" class="absolute bottom-44 left-1/2 -translate-x-1/2 hud-panel px-4 py-2.5 rounded-xl text-center pointer-events-auto">
+            <div class="font-orbitron text-xs text-[#00f0ff] mb-1">OSAN AIR BASE // RUNWAY 09L</div>
+            <div id="takeoff-status-text" class="text-xs text-gray-200 mb-2">엔진 시동 완료. [AUTO TAKEOFF] 또는 우측 ACCEL 버튼을 길게 눌러 이륙하십시오.</div>
+            <button id="btn-auto-takeoff" class="hud-btn px-4 py-1.5 rounded font-orbitron text-xs font-bold text-[#39ff14]">
+                ⚡ AUTO SCRAMBLE TAKEOFF (자동 이륙)
+            </button>
+        </div>
+
+        <!-- BOTTOM-LEFT: Virtual Flight Stick & Rudder/Pitch Controls -->
+        <div class="absolute bottom-3 left-3 flex items-end gap-3 pointer-events-auto">
+            <!-- Virtual Joystick -->
+            <div id="joystick-zone">
+                <div id="joystick-knob"></div>
+                <span class="absolute top-1 left-1/2 -translate-x-1/2 text-[9px] font-orbitron text-cyan-400/70">DIVE</span>
+                <span class="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-orbitron text-cyan-400/70">CLIMB</span>
+                <span class="absolute left-1.5 top-1/2 -translate-y-1/2 text-[9px] font-orbitron text-cyan-400/70">L</span>
+                <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-orbitron text-cyan-400/70">R</span>
+            </div>
+
+            <!-- Dedicated Climb / Dive / Yaw Touch Pads -->
+            <div class="flex flex-col gap-1.5">
+                <button id="btn-pitch-up" class="hud-btn w-12 h-11 rounded-lg font-orbitron text-xs flex flex-col items-center justify-center">
+                    <span>▲</span>
+                    <span class="text-[9px]">UP</span>
+                </button>
+                <button id="btn-pitch-down" class="hud-btn w-12 h-11 rounded-lg font-orbitron text-xs flex flex-col items-center justify-center">
+                    <span>▼</span>
+                    <span class="text-[9px]">DN</span>
+                </button>
+                <div class="flex gap-1">
+                    <button id="btn-yaw-left" class="hud-btn w-6 h-8 rounded font-orbitron text-[10px]">◀</button>
+                    <button id="btn-yaw-right" class="hud-btn w-6 h-8 rounded font-orbitron text-[10px]">▶</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM-RIGHT: Throttle, Weapons Selector & Fire Trigger -->
+        <div class="absolute bottom-3 right-3 flex items-end gap-2.5 pointer-events-auto">
+            <!-- Weapon Selector Rack -->
+            <div class="flex flex-col gap-1.5">
+                <div class="hud-panel px-2.5 py-1.5 rounded-lg text-right">
+                    <div class="text-[9px] font-orbitron text-gray-400">SELECTED ORDNANCE</div>
+                    <div id="hud-weapon-name" class="font-orbitron text-xs font-bold text-[#00f0ff]">AIM-120 AMRAAM</div>
+                    <div id="hud-weapon-ammo" class="font-orbitron text-[10px] text-[#39ff14]">AMMO: ∞ READY</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1">
+                    <button class="wpn-select-btn hud-btn px-2 py-1.5 rounded font-orbitron text-[10px] active" data-wpn="0">MISSILE</button>
+                    <button class="wpn-select-btn hud-btn px-2 py-1.5 rounded font-orbitron text-[10px]" data-wpn="1">GUIDED</button>
+                    <button class="wpn-select-btn hud-btn px-2 py-1.5 rounded font-orbitron text-[10px]" data-wpn="2">BOMB</button>
+                    <button class="wpn-select-btn hud-btn px-2 py-1.5 rounded font-orbitron text-[10px]" data-wpn="3">ROCKET</button>
+                </div>
+
+                <!-- Fire Button -->
+                <button id="btn-fire-weapon" class="hud-btn hud-btn-danger py-3 px-4 rounded-xl font-orbitron text-sm font-black tracking-wider text-white">
+                    🔥 FIRE
+                </button>
+            </div>
+
+            <!-- Throttle & Airbrake Controls -->
+            <div class="flex flex-col items-center gap-1.5">
+                <div class="hud-panel px-2 py-1 rounded text-center w-16">
+                    <div class="text-[9px] font-orbitron text-gray-400">THR</div>
+                    <div id="hud-throttle-pct" class="font-orbitron text-xs font-bold text-[#39ff14]">0%</div>
+                </div>
+                <button id="btn-throttle-up" class="hud-btn w-16 h-12 rounded-xl font-orbitron text-xs font-bold text-[#39ff14] flex flex-col items-center justify-center">
+                    <span>▲</span>
+                    <span class="text-[10px]">ACCEL</span>
+                </button>
+                <button id="btn-throttle-down" class="hud-btn w-16 h-11 rounded-xl font-orbitron text-xs font-bold text-amber-300 flex flex-col items-center justify-center">
+                    <span>▼</span>
+                    <span class="text-[10px]">DECEL</span>
+                </button>
+                <button id="btn-airbrake" class="hud-btn w-16 h-8 rounded-lg font-orbitron text-[10px] text-red-300">
+                    BRAKE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+    /**
+     * PROJECT: KOREAN AIR OPERATIONS
+     * AAA-Grade Mobile Web 3D Combat Flight Open World Simulation
+     * Architecture:
+     * 1. SoundEngine (Web Audio API procedural turbine, afterburner, wind, ordnance, explosions, alerts)
+     * 2. WorldData (23 South & North Korean Cities, Landmarks, DMZ coordinates, 8 Fighters)
+     * 3. AircraftBuilder (Procedural 3D multi-part jet airframes with distinct silhouettes & twin/single nozzles)
+     * 4. KoreaOpenWorld (3D Peninsula heightmap terrain, rivers, oceans, Osan AB runway, 23 cities + landmarks, Instanced buildings & vehicles, AI air traffic)
+     * 5. OrdnanceAndDestruction (4 weapon types, trajectories, shockwave particles, destructible buildings)
+     * 6. TacticalMap & Minimap (Interactive 2D canvas peninsula map & live radar)
+     * 7. FlightController & GameEngine (6-DOF flight physics, Touch/Keyboard/Gamepad, Camera modes, LOD & Frustum optimization)
+     */
+
+    (function() {
+        'use strict';
+
+        // =========================================================================
+        // 1. PROCEDURAL WEB AUDIO ENGINE
+        // =========================================================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.engineOsc1 = null;
+                this.engineOsc2 = null;
+                this.afterburnerGain = null;
+                this.windGain = null;
+                this.engineGain = null;
+                this.muted = false;
+                this.volume = 0.8;
+                this.initialized = false;
+            }
+
+            init() {
+                if (this.initialized) return;
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = this.muted ? 0 : this.volume;
+                    this.masterGain.connect(this.ctx.destination);
+
+                    // Jet Turbine Core Oscillators
+                    this.engineGain = this.ctx.createGain();
+                    this.engineGain.gain.value = 0.0;
+                    this.engineGain.connect(this.masterGain);
+
+                    this.engineOsc1 = this.ctx.createOscillator();
+                    this.engineOsc1.type = 'sawtooth';
+                    this.engineOsc1.frequency.value = 55;
+
+                    this.engineOsc2 = this.ctx.createOscillator();
+                    this.engineOsc2.type = 'triangle';
+                    this.engineOsc2.frequency.value = 110;
+
+                    const engineFilter = this.ctx.createBiquadFilter();
+                    engineFilter.type = 'lowpass';
+                    engineFilter.frequency.value = 280;
+
+                    this.engineOsc1.connect(engineFilter);
+                    this.engineOsc2.connect(engineFilter);
+                    engineFilter.connect(this.engineGain);
+
+                    this.engineOsc1.start();
+                    this.engineOsc2.start();
+
+                    // White Noise Buffer for Afterburner & Wind Rush
+                    const bufferSize = this.ctx.sampleRate * 2;
+                    const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const output = noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        output[i] = Math.random() * 2 - 1;
+                    }
+
+                    // Afterburner Rumble
+                    const abNoise = this.ctx.createBufferSource();
+                    abNoise.buffer = noiseBuffer;
+                    abNoise.loop = true;
+
+                    const abFilter = this.ctx.createBiquadFilter();
+                    abFilter.type = 'bandpass';
+                    abFilter.frequency.value = 140;
+                    abFilter.Q.value = 0.8;
+
+                    this.afterburnerGain = this.ctx.createGain();
+                    this.afterburnerGain.gain.value = 0.0;
+
+                    abNoise.connect(abFilter);
+                    abFilter.connect(this.afterburnerGain);
+                    this.afterburnerGain.connect(this.masterGain);
+                    abNoise.start();
+
+                    // Aerodynamic Wind Rush
+                    const windNoise = this.ctx.createBufferSource();
+                    windNoise.buffer = noiseBuffer;
+                    windNoise.loop = true;
+
+                    const windFilter = this.ctx.createBiquadFilter();
+                    windFilter.type = 'highpass';
+                    windFilter.frequency.value = 900;
+
+                    this.windGain = this.ctx.createGain();
+                    this.windGain.gain.value = 0.0;
+
+                    windNoise.connect(windFilter);
+                    windFilter.connect(this.windGain);
+                    this.windGain.connect(this.masterGain);
+                    windNoise.start();
+
+                    this.initialized = true;
+                } catch (e) {
+                    console.warn('Web Audio API not available:', e);
+                }
+            }
+
+            resume() {
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            setVolume(val) {
+                this.volume = val;
+                if (this.masterGain) {
+                    this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.masterGain) {
+                    this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
+                }
+                return !this.muted;
+            }
+
+            updateFlightAudio(throttle, speedRatio, isPlaying) {
+                if (!this.initialized || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                if (!isPlaying) {
+                    this.engineGain.gain.setTargetAtTime(0, now, 0.1);
+                    this.afterburnerGain.gain.setTargetAtTime(0, now, 0.1);
+                    this.windGain.gain.setTargetAtTime(0, now, 0.1);
+                    return;
+                }
+
+                const baseFreq = 48 + throttle * 95 + speedRatio * 45;
+                this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.08);
+                this.engineOsc2.frequency.setTargetAtTime(baseFreq * 2.02, now, 0.08);
+
+                this.engineGain.gain.setTargetAtTime(0.08 + throttle * 0.14, now, 0.08);
+                const abLevel = throttle > 0.8 ? (throttle - 0.8) * 1.6 : 0.02 + throttle * 0.08;
+                this.afterburnerGain.gain.setTargetAtTime(abLevel, now, 0.08);
+                this.windGain.gain.setTargetAtTime(Math.min(0.16, speedRatio * 0.14), now, 0.08);
+            }
+
+            playWeaponFire(type) {
+                if (!this.initialized || this.muted) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                if (type === 0 || type === 3) { // Missile or Rocket whoosh
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(type === 0 ? 480 : 360, now);
+                    osc.frequency.exponentialRampToValueAtTime(95, now + 0.35);
+                    gain.gain.setValueAtTime(0.28, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                } else { // Bomb release mechanical clunk + whistle
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.22);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                }
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+
+            playExplosion() {
+                if (!this.initialized || this.muted) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, now);
+                osc.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.92);
+            }
+
+            playRadioBeep(high = true) {
+                if (!this.initialized || this.muted) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(high ? 1040 : 620, now);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // =========================================================================
+        // 2. WORLD DATA: 23 KOREAN CITIES & 8 FIGHTER AIRCRAFT SPECS
+        // =========================================================================
+        // World coordinate scale: 1 world unit = ~120 meters.
+        // Peninsula spans roughly X: [-3200, 3200], Z: [-4800, 4800] (North is -Z, South is +Z)
+        const CITIES = [
+            // South Korea (16 Major Cities)
+            { id: 'seoul', name: 'SEOUL', kr: '서울', side: 'ROK', x: -380, z: -220, size: 1.45, density: 1.0, landmarks: ['롯데월드타워', '남산서울타워', '63빌딩', '광화문', '한강교량'], color: '#00f0ff' },
+            { id: 'incheon', name: 'INCHEON', kr: '인천', side: 'ROK', x: -640, z: -180, size: 1.15, density: 0.85, landmarks: ['인천대교', '송도국제도시', '인천국제공항'], color: '#00f0ff' },
+            { id: 'suwon', name: 'SUWON', kr: '수원', side: 'ROK', x: -340, z: 30, size: 0.95, density: 0.75, landmarks: ['수원화성', '광교스카이라인'], color: '#00f0ff' },
+            { id: 'goyang', name: 'GOYANG', kr: '고양', side: 'ROK', x: -490, z: -340, size: 0.9, density: 0.72, landmarks: ['킨텍스', '일산호수공원'], color: '#00f0ff' },
+            { id: 'chuncheon', name: 'CHUNCHEON', kr: '춘천', side: 'ROK', x: 40, z: -420, size: 0.8, density: 0.55, landmarks: ['소양강스카이워크', '춘천대교'], color: '#00f0ff' },
+            { id: 'gangneung', name: 'GANGNEUNG', kr: '강릉', side: 'ROK', x: 760, z: -320, size: 0.85, density: 0.6, landmarks: ['경포해변', '강릉올림픽파크'], color: '#00f0ff' },
+            { id: 'daejeon', name: 'DAEJEON', kr: '대전', side: 'ROK', x: -160, z: 680, size: 1.05, density: 0.78, landmarks: ['한빛탑', '엑스포과학공원'], color: '#00f0ff' },
+            { id: 'sejong', name: 'SEJONG', kr: '세종', side: 'ROK', x: -240, z: 540, size: 0.85, density: 0.65, landmarks: ['정부세종청사', '세종호수공원'], color: '#00f0ff' },
+            { id: 'daegu', name: 'DAEGU', kr: '대구', side: 'ROK', x: 420, z: 1120, size: 1.1, density: 0.82, landmarks: ['83타워', '수성못'], color: '#00f0ff' },
+            { id: 'busan', name: 'BUSAN', kr: '부산', side: 'ROK', x: 780, z: 1620, size: 1.35, density: 0.95, landmarks: ['광안대교', '해운대 엘시티', '부산항'], color: '#00f0ff' },
+            { id: 'ulsan', name: 'ULSAN', kr: '울산', side: 'ROK', x: 860, z: 1360, size: 1.0, density: 0.75, landmarks: ['울산대교', '현대중공업 조선소'], color: '#00f0ff' },
+            { id: 'pohang', name: 'POHANG', kr: '포항', side: 'ROK', x: 880, z: 1060, size: 0.9, density: 0.68, landmarks: ['포항제철소', '호미곶'], color: '#00f0ff' },
+            { id: 'gwangju', name: 'GWANGJU', kr: '광주', side: 'ROK', x: -520, z: 1520, size: 1.05, density: 0.78, landmarks: ['무등산', '국립아시아문화전당'], color: '#00f0ff' },
+            { id: 'jeonju', name: 'JEONJU', kr: '전주', side: 'ROK', x: -380, z: 1080, size: 0.9, density: 0.68, landmarks: ['전주한옥마을', '전주월드컵경기장'], color: '#00f0ff' },
+            { id: 'mokpo', name: 'MOKPO', kr: '목포', side: 'ROK', x: -740, z: 1840, size: 0.85, density: 0.6, landmarks: ['목포대교', '유달산'], color: '#00f0ff' },
+            { id: 'jeju', name: 'JEJU', kr: '제주', side: 'ROK', x: -680, z: 2780, size: 1.0, density: 0.65, landmarks: ['한라산', '제주국제공항', '용두암'], color: '#00f0ff' },
+
+            // North Korea (7 Major Cities)
+            { id: 'pyongyang', name: 'PYONGYANG', kr: '평양', side: 'DPRK', x: -780, z: -1580, size: 1.3, density: 0.85, landmarks: ['류경호텔', '주체사상탑', '개선문', '능라도경기장'], color: '#ff2a4b' },
+            { id: 'kaesong', name: 'KAESONG', kr: '개성', side: 'DPRK', x: -560, z: -560, size: 0.85, density: 0.55, landmarks: ['개성공단', '선죽교'], color: '#ff2a4b' },
+            { id: 'nampo', name: 'NAMPO', kr: '남포', side: 'DPRK', x: -1020, z: -1680, size: 0.9, density: 0.6, landmarks: ['서해갑문', '남포항'], color: '#ff2a4b' },
+            { id: 'wonsan', name: 'WONSAN', kr: '원산', side: 'DPRK', x: 80, z: -1460, size: 0.95, density: 0.65, landmarks: ['원산갈마해안', '원산항'], color: '#ff2a4b' },
+            { id: 'hamhung', name: 'HAMHUNG', kr: '함흥', side: 'DPRK', x: 260, z: -2060, size: 1.0, density: 0.7, landmarks: ['함흥대극장', '흥남항'], color: '#ff2a4b' },
+            { id: 'chongjin', name: 'CHONGJIN', kr: '청진', side: 'DPRK', x: 1180, z: -3240, size: 0.95, density: 0.65, landmarks: ['청진항', '김책제철소'], color: '#ff2a4b' },
+            { id: 'sinuiju', name: 'SINUIJU', kr: '신의주', side: 'DPRK', x: -1420, z: -2520, size: 0.9, density: 0.6, landmarks: ['압록강철교', '신의주특구'], color: '#ff2a4b' }
+        ];
+
+        // Osan Air Base Coordinates (South of Suwon)
+        const OSAN_AB = { x: -330, z: 180, heading: 0 };
+
+        // 8 Selectable Fighter Jets
+        const AIRCRAFT_DB = [
+            {
+                id: 'kf21', name: 'KF-21 Boramae', nation: 'ROK', role: '4.5 GEN MULTIROLE',
+                maxSpeed: 1220, speedPct: 84, agility: 93, maxAlt: 55000, altPct: 85, thrustPct: 88,
+                wingType: 'stealth_cant', engines: 2, canards: false, color: 0x5c6975, accent: 0x00f0ff,
+                desc: '대한민국 독자 개발 4.5세대 초음속 전투기. 스텔스 형상 동체와 쌍발 F414 엔진으로 탁월한 선회력과 안정성을 제공합니다.'
+            },
+            {
+                id: 'f15k', name: 'F-15K Slam Eagle', nation: 'ROK', role: 'HEAVY STRIKE FIGHTER',
+                maxSpeed: 1450, speedPct: 96, agility: 84, maxAlt: 65000, altPct: 95, thrustPct: 96,
+                wingType: 'swept_twin', engines: 2, canards: false, color: 0x454f59, accent: 0x39ff14,
+                desc: '대한민국 공군의 주력 장거리 전천후 전폭기. 막강한 쌍발 추력과 폭장량으로 한반도 전역을 제압합니다.'
+            },
+            {
+                id: 'f35a', name: 'F-35A Lightning II', nation: 'ROK / US', role: '5TH GEN STEALTH',
+                maxSpeed: 1080, speedPct: 76, agility: 88, maxAlt: 50000, altPct: 80, thrustPct: 85,
+                wingType: 'stealth_single', engines: 1, canards: false, color: 0x3b424c, accent: 0x00f0ff,
+                desc: '최첨단 5세대 스텔스 전투기. 은밀 침투 능력과 센서 융합 시스템으로 방공망을 무력화합니다.'
+            },
+            {
+                id: 'f16', name: 'F-16 Fighting Falcon', nation: 'ROK / US', role: 'AGILE MULTIROLE',
+                maxSpeed: 1180, speedPct: 82, agility: 95, maxAlt: 50000, altPct: 80, thrustPct: 80,
+                wingType: 'viper', engines: 1, canards: false, color: 0x6b7785, accent: 0xffaa00,
+                desc: '가볍고 민첩한 기동성의 대명사. 버블 캐노피와 날렵한 동체로 근접 공중전에서 압도적 선회력을 발휘합니다.'
+            },
+            {
+                id: 'fa50', name: 'FA-50 Fighting Eagle', nation: 'ROK', role: 'LIGHT COMBAT ATTACKER',
+                maxSpeed: 980, speedPct: 68, agility: 91, maxAlt: 48000, altPct: 75, thrustPct: 74,
+                wingType: 'light_delta', engines: 1, canards: false, color: 0x768390, accent: 0x00f0ff,
+                desc: '국산 초음속 경공격기. 저고도 정밀 타격과 빠른 스크램블 반응 속도에 최적화되어 있습니다.'
+            },
+            {
+                id: 'fa18', name: 'F/A-18 Super Hornet', nation: 'USN', role: 'CARRIER STRIKE',
+                maxSpeed: 1120, speedPct: 78, agility: 90, maxAlt: 50000, altPct: 80, thrustPct: 84,
+                wingType: 'hornet', engines: 2, canards: false, color: 0x606c78, accent: 0x38bdf8,
+                desc: '해상 및 연안 작전에 특화된 쌍발 전폭기. 저속 고받음각 기동성이 매우 뛰어납니다.'
+            },
+            {
+                id: 'typhoon', name: 'Eurofighter Typhoon', nation: 'EU', role: 'DELTA CANARD SUPERIORITY',
+                maxSpeed: 1380, speedPct: 92, agility: 96, maxAlt: 65000, altPct: 95, thrustPct: 92,
+                wingType: 'delta_canard', engines: 2, canards: true, color: 0x7c8792, accent: 0xfacc15,
+                desc: '전방 카나드와 델타익을 결합한 고기동 제공 전투기. 초음속 순항과 급선회 능력이 탁월합니다.'
+            },
+            {
+                id: 'su57', name: 'Su-57 Felon', nation: 'RU', role: '5TH GEN SUPERMANEUVER',
+                maxSpeed: 1420, speedPct: 94, agility: 98, maxAlt: 65000, altPct: 95, thrustPct: 95,
+                wingType: 'flanker_stealth', engines: 2, canards: false, color: 0x4b5c6b, accent: 0xff2a4b,
+                desc: '추력편향 노즐과 광폭 동체를 지닌 5세대 전투기. 극한의 기동성과 고속 성능을 보유합니다.'
+            }
+        ];
+
+        const WEAPONS = [
+            { id: 0, name: 'AIM-120 AMRAAM', type: 'missile', speed: 24, cooldown: 0.45, radius: 38, color: 0x00f0ff },
+            { id: 1, name: 'GBU-12 PAVEWAY', type: 'guided', speed: 16, cooldown: 0.65, radius: 58, color: 0x39ff14 },
+            { id: 2, name: 'MK-82 GENERAL BOMB', type: 'bomb', speed: 10, cooldown: 0.55, radius: 68, color: 0xffaa00 },
+            { id: 3, name: 'HYDRA-70 ROCKET POD', type: 'rocket', speed: 22, cooldown: 0.16, radius: 28, color: 0xff2a4b }
+        ];
+
+        // =========================================================================
+        // 3. PROCEDURAL 3D AIRCRAFT BUILDER
+        // =========================================================================
+        function createFighterMesh(spec) {
+            const root = new THREE.Group();
+
+            const hullMat = new THREE.MeshStandardMaterial({
+                color: spec.color,
+                metalness: 0.65,
+                roughness: 0.32
+            });
+            const darkMat = new THREE.MeshStandardMaterial({
+                color: 0x1a202c,
+                metalness: 0.8,
+                roughness: 0.25
+            });
+            const canopyMat = new THREE.MeshStandardMaterial({
+                color: 0x0c2438,
+                emissive: 0x051828,
+                metalness: 0.9,
+                roughness: 0.1,
+                transparent: true,
+                opacity: 0.88
+            });
+            const nozzleMat = new THREE.MeshStandardMaterial({
+                color: 0x111111,
+                metalness: 0.9,
+                roughness: 0.4
+            });
+
+            // Main Fuselage
+            const fuseWidth = spec.engines === 2 ? 1.55 : 1.15;
+            const fuseGeom = new THREE.BoxGeometry(fuseWidth, 0.78, 8.8);
+            const fuselage = new THREE.Mesh(fuseGeom, hullMat);
+            fuselage.castShadow = true;
+            root.add(fuselage);
+
+            // Nose Cone
+            const noseGeom = new THREE.ConeGeometry(fuseWidth * 0.52, 3.2, 6);
+            noseGeom.rotateX(-Math.PI / 2);
+            const nose = new THREE.Mesh(noseGeom, darkMat);
+            nose.position.set(0, -0.05, -5.9);
+            root.add(nose);
+
+            // Cockpit Canopy
+            const canopyGeom = new THREE.SphereGeometry(0.58, 12, 10);
+            canopyGeom.scale(0.85, 0.72, 2.5);
+            const canopy = new THREE.Mesh(canopyGeom, canopyMat);
+            canopy.position.set(0, 0.56, -2.2);
+            root.add(canopy);
+
+            // Main Wings (Shaped per aircraft family)
+            const wingSpan = spec.wingType === 'delta_canard' ? 9.6 : (spec.wingType === 'swept_twin' ? 10.6 : 9.4);
+            const wingChord = spec.wingType === 'delta_canard' ? 4.4 : 3.2;
+            const wingGeom = new THREE.BoxGeometry(wingSpan, 0.14, wingChord);
+            const wings = new THREE.Mesh(wingGeom, hullMat);
+            wings.position.set(0, 0.05, 0.4);
+            wings.castShadow = true;
+            root.add(wings);
+
+            // Wingtip Missile Rails
+            const railGeom = new THREE.CylinderGeometry(0.08, 0.08, 2.2, 6);
+            railGeom.rotateX(Math.PI / 2);
+            const railL = new THREE.Mesh(railGeom, darkMat);
+            railL.position.set(-wingSpan * 0.5, 0.05, 0.5);
+            const railR = railL.clone();
+            railR.position.x = wingSpan * 0.5;
+            root.add(railL, railR);
+
+            // Canards (for Eurofighter Typhoon)
+            if (spec.canards) {
+                const canardGeom = new THREE.BoxGeometry(3.4, 0.1, 1.1);
+                const canards = new THREE.Mesh(canardGeom, hullMat);
+                canards.position.set(0, 0.12, -2.9);
+                root.add(canards);
+            }
+
+            // Horizontal Stabilizers (unless pure delta)
+            if (!spec.canards) {
+                const hStabGeom = new THREE.BoxGeometry(4.8, 0.12, 1.6);
+                const hStab = new THREE.Mesh(hStabGeom, hullMat);
+                hStab.position.set(0, 0.02, 3.6);
+                root.add(hStab);
+            }
+
+            // Vertical Tail Fins (Single vs Twin Canted)
+            const vTailGeom = new THREE.BoxGeometry(0.14, 1.95, 1.8);
+            if (spec.engines === 2 && spec.wingType !== 'delta_canard') {
+                const tailL = new THREE.Mesh(vTailGeom, hullMat);
+                tailL.position.set(-0.72, 1.05, 3.3);
+                tailL.rotation.z = 0.24;
+                const tailR = new THREE.Mesh(vTailGeom, hullMat);
+                tailR.position.set(0.72, 1.05, 3.3);
+                tailR.rotation.z = -0.24;
+                root.add(tailL, tailR);
+            } else {
+                const tailC = new THREE.Mesh(vTailGeom, hullMat);
+                tailC.position.set(0, 1.15, 3.3);
+                root.add(tailC);
+            }
+
+            // Engine Nozzles & Afterburner Flames
+            const flames = [];
+            const flameMat = new THREE.MeshBasicMaterial({
+                color: 0xff7700,
+                transparent: true,
+                opacity: 0.9
+            });
+            const innerFlameMat = new THREE.MeshBasicMaterial({
+                color: 0x00f0ff,
+                transparent: true,
+                opacity: 0.95
+            });
+
+            const offsets = spec.engines === 2 ? [-0.45, 0.45] : [0];
+            offsets.forEach(ox => {
+                const nozGeom = new THREE.CylinderGeometry(0.36, 0.3, 0.85, 10);
+                nozGeom.rotateX(Math.PI / 2);
+                const noz = new THREE.Mesh(nozGeom, nozzleMat);
+                noz.position.set(ox, -0.02, 4.5);
+                root.add(noz);
+
+                const flameGroup = new THREE.Group();
+                flameGroup.position.set(ox, -0.02, 4.95);
+
+                const outerCone = new THREE.ConeGeometry(0.32, 2.8, 10);
+                outerCone.rotateX(Math.PI / 2);
+                outerCone.translate(0, 0, 1.4);
+                const outerMesh = new THREE.Mesh(outerCone, flameMat);
+
+                const innerCone = new THREE.ConeGeometry(0.18, 1.8, 8);
+                innerCone.rotateX(Math.PI / 2);
+                innerCone.translate(0, 0, 0.9);
+                const innerMesh = new THREE.Mesh(innerCone, innerFlameMat);
+
+                flameGroup.add(outerMesh, innerMesh);
+                flameGroup.scale.set(0.1, 0.1, 0.1);
+                root.add(flameGroup);
+                flames.push(flameGroup);
+            });
+
+            // Navigation Wingtip Lights
+            const navRed = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff2244 }));
+            navRed.position.set(-wingSpan * 0.5, 0.1, -0.4);
+            const navGreen = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), new THREE.MeshBasicMaterial({ color: 0x22ff66 }));
+            navGreen.position.set(wingSpan * 0.5, 0.1, -0.4);
+            root.add(navRed, navGreen);
+
+            root.userData.flames = flames;
+            return root;
+        }
+
+        // =========================================================================
+        // 4. KOREAN PENINSULA 3D WORLD, CITIES, LANDMARKS, TRAFFIC & AI JETS
+        // =========================================================================
+        class KoreaOpenWorld {
+            constructor(scene) {
+                this.scene = scene;
+                this.destructibleBuildings = []; // { mesh, x, y, z, w, h, d, hp, maxHp }
+                this.vehicles = [];
+                this.vehicleInstanced = null;
+                this.aiAircraft = [];
+                this.clouds = [];
+                this.runwayLights = [];
+
+                this.buildOceanAndTerrain();
+                this.buildOsanAirBase();
+                this.buildCitiesAndLandmarks();
+                this.buildRoadTraffic();
+                this.buildAIAircraft();
+                this.buildClouds();
+            }
+
+            // Procedural Korean Peninsula Coastline & Mountain Elevation Function
+            getTerrainHeight(x, z) {
+                // Jeju Island around (-680, 2780)
+                const distJeju = Math.hypot((x + 680) * 1.1, (z - 2780) * 1.6);
+                if (distJeju < 340) {
+                    const t = 1 - distJeju / 340;
+                    return Math.pow(t, 1.4) * 165; // Hallasan peak
+                }
+
+                // Peninsula Mask (Mainland)
+                // Taper width from North (-3800) to South (+2000)
+                if (z > 2050 || z < -4200) return -8;
+
+                // East & West Coastlines with realistic Korean Peninsula curve
+                const westCoast = -950 + Math.sin(z * 0.0018) * 260 + (z > 0 ? z * 0.12 : z * 0.25);
+                const eastCoast = 950 + Math.cos(z * 0.0015) * 240 + (z < -1500 ? (-z - 1500) * 0.35 : 0);
+
+                if (x < westCoast - 120 || x > eastCoast + 120) {
+                    return -8; // Sea floor
+                }
+
+                // Coastal transition
+                let coastFactor = 1.0;
+                if (x < westCoast + 140) coastFactor = Math.max(0, (x - (westCoast - 120)) / 260);
+                if (x > eastCoast - 140) coastFactor = Math.min(coastFactor, Math.max(0, ((eastCoast + 120) - x) / 260));
+                if (z > 1800) coastFactor = Math.min(coastFactor, Math.max(0, (2050 - z) / 250));
+
+                // Flat Osan Air Base zone (-330, 180)
+                const distOsan = Math.hypot(x - OSAN_AB.x, z - OSAN_AB.z);
+                if (distOsan < 240) return 2.0;
+
+                // Taebaek & Nangnim Mountain Ranges (Eastern spine & Northern highlands)
+                const spineX = 360 + Math.sin(z * 0.002) * 180;
+                const spineDist = Math.abs(x - spineX);
+                const mountainRidge = Math.max(0, 1 - spineDist / 680) * 190;
+                const northHighlands = z < -1800 ? Math.min(180, (-z - 1800) * 0.11) : 0;
+
+                // Multi-octave trigonometric ridge noise
+                const n1 = Math.sin(x * 0.009) * Math.cos(z * 0.009) * 55;
+                const n2 = Math.sin(x * 0.024 + z * 0.018) * 25;
+
+                // Han River & Daedong River valleys carved into terrain
+                const hanRiverDist = Math.abs((z + 210) - Math.sin(x * 0.006) * 45);
+                const riverCarve = (hanRiverDist < 38 && x > -680 && x < 120) ? 0.08 : 1.0;
+
+                let h = (14 + mountainRidge + northHighlands + n1 + n2) * coastFactor * riverCarve;
+
+                // Flatten city basins slightly so buildings sit cleanly
+                for (let i = 0; i < CITIES.length; i++) {
+                    const c = CITIES[i];
+                    const d = Math.hypot(x - c.x, z - c.z);
+                    if (d < 150) {
+                        const blend = d / 150;
+                        h = 3.0 * (1 - blend) + h * blend;
+                        break;
+                    }
+                }
+
+                return Math.max(-6, h);
+            }
+
+            buildOceanAndTerrain() {
+                // Infinite Ocean Plane
+                const oceanGeom = new THREE.PlaneGeometry(24000, 24000);
+                oceanGeom.rotateX(-Math.PI / 2);
+                const oceanMat = new THREE.MeshStandardMaterial({
+                    color: 0x082c4c,
+                    metalness: 0.75,
+                    roughness: 0.22
+                });
+                const ocean = new THREE.Mesh(oceanGeom, oceanMat);
+                ocean.position.y = 0;
+                this.scene.add(ocean);
+
+                // Korean Peninsula High-Resolution Terrain Mesh
+                const width = 4400;
+                const depth = 7600;
+                const segX = 140;
+                const segZ = 220;
+                const terrainGeom = new THREE.PlaneGeometry(width, depth, segX, segZ);
+                terrainGeom.rotateX(-Math.PI / 2);
+
+                const pos = terrainGeom.attributes.position;
+                const colors = new Float32Array(pos.count * 3);
+                const color = new THREE.Color();
+
+                for (let i = 0; i < pos.count; i++) {
+                    const vx = pos.getX(i);
+                    const vz = pos.getZ(i) - 600; // Center over peninsula
+                    pos.setZ(i, vz);
+                    const vy = this.getTerrainHeight(vx, vz);
+                    pos.setY(i, vy);
+
+                    // Vertex coloration by elevation (Beach, Lowland Plains, Forested Hills, Alpine Peaks)
+                    if (vy < 0.5) {
+                        color.setHex(0x0b3556); // Shallow sea
+                    } else if (vy < 4.5) {
+                        color.setHex(0x6b7c59); // Coastal / Urban plain
+                    } else if (vy < 55) {
+                        color.setHex(0x3a5f32); // Green plains & valleys
+                    } else if (vy < 130) {
+                        color.setHex(0x284724); // Dense mountain forest
+                    } else {
+                        color.setHex(0x7c858e); // Rocky granite peaks (Seoraksan / Hallasan)
+                    }
+                    colors[i * 3] = color.r;
+                    colors[i * 3 + 1] = color.g;
+                    colors[i * 3 + 2] = color.b;
+                }
+
+                terrainGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                terrainGeom.computeVertexNormals();
+
+                const terrainMat = new THREE.MeshStandardMaterial({
+                    vertexColors: true,
+                    roughness: 0.88,
+                    metalness: 0.08
+                });
+                const terrainMesh = new THREE.Mesh(terrainGeom, terrainMat);
+                terrainMesh.receiveShadow = true;
+                this.scene.add(terrainMesh);
+            }
+
+            buildOsanAirBase() {
+                const baseGroup = new THREE.Group();
+                baseGroup.position.set(OSAN_AB.x, 2.15, OSAN_AB.z);
+
+                // Tarmac Apron
+                const apron = new THREE.Mesh(
+                    new THREE.BoxGeometry(110, 0.2, 260),
+                    new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.9 })
+                );
+                baseGroup.add(apron);
+
+                // Main Runway (North-South Orientation)
+                const runway = new THREE.Mesh(
+                    new THREE.BoxGeometry(24, 0.28, 240),
+                    new THREE.MeshStandardMaterial({ color: 0x16191d, roughness: 0.85 })
+                );
+                runway.position.set(-20, 0.05, 0);
+                baseGroup.add(runway);
+
+                // Runway Centerline & Threshold Markings
+                const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                for (let z = -105; z <= 105; z += 14) {
+                    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 6), stripeMat);
+                    stripe.rotation.x = -Math.PI / 2;
+                    stripe.position.set(-20, 0.22, z);
+                    baseGroup.add(stripe);
+                }
+
+                // Runway Edge Lights (Glowing Cyan & Amber)
+                const lightGeom = new THREE.BoxGeometry(0.6, 0.6, 0.6);
+                const cyanLightMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+                const amberLightMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+
+                for (let z = -115; z <= 115; z += 12) {
+                    const mat = Math.abs(z) > 85 ? amberLightMat : cyanLightMat;
+                    const l1 = new THREE.Mesh(lightGeom, mat);
+                    l1.position.set(-32.5, 0.4, z);
+                    const l2 = new THREE.Mesh(lightGeom, mat);
+                    l2.position.set(-7.5, 0.4, z);
+                    baseGroup.add(l1, l2);
+                    this.runwayLights.push(l1, l2);
+                }
+
+                // Aircraft Hangars (Hardened Shelters)
+                const hangarMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.6 });
+                for (let i = -3; i <= 3; i++) {
+                    const hangar = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 16, 12, 1, false, 0, Math.PI), hangarMat);
+                    hangar.rotation.z = Math.PI / 2;
+                    hangar.rotation.y = Math.PI / 2;
+                    hangar.position.set(24, 0.2, i * 28);
+                    baseGroup.add(hangar);
+                }
+
+                // Osan Air Control Tower
+                const towerBase = new THREE.Mesh(new THREE.BoxGeometry(6, 26, 6), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+                towerBase.position.set(35, 13, -40);
+                const towerCab = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 4, 4.5, 8), new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x004455 }));
+                towerCab.position.set(35, 27.5, -40);
+                baseGroup.add(towerBase, towerCab);
+
+                this.scene.add(baseGroup);
+            }
+
+            buildCitiesAndLandmarks() {
+                const bldgGeoms = [
+                    new THREE.BoxGeometry(1, 1, 1),
+                    new THREE.CylinderGeometry(0.55, 0.65, 1, 8)
+                ];
+
+                const glassMat = new THREE.MeshStandardMaterial({
+                    color: 0x3b5978,
+                    emissive: 0x0c1e33,
+                    metalness: 0.75,
+                    roughness: 0.25
+                });
+                const concreteMat = new THREE.MeshStandardMaterial({
+                    color: 0x64748b,
+                    roughness: 0.75,
+                    metalness: 0.2
+                });
+
+                CITIES.forEach(city => {
+                    const cityGroup = new THREE.Group();
+                    const baseH = this.getTerrainHeight(city.x, city.z);
+                    cityGroup.position.set(city.x, Math.max(1.5, baseH), city.z);
+
+                    // Road Grid Base Pad
+                    const padSize = 140 * city.size;
+                    const roadPad = new THREE.Mesh(
+                        new THREE.PlaneGeometry(padSize, padSize),
+                        new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.9 })
+                    );
+                    roadPad.rotation.x = -Math.PI / 2;
+                    roadPad.position.y = 0.15;
+                    cityGroup.add(roadPad);
+
+                    // Procedural Destructible Buildings for City Skyline
+                    const numBuildings = Math.floor(22 * city.density);
+                    for (let i = 0; i < numBuildings; i++) {
+                        const angle = (i / numBuildings) * Math.PI * 2 + (i * 0.7);
+                        const dist = (14 + (i % 6) * 14) * city.size;
+                        const bx = Math.cos(angle) * dist;
+                        const bz = Math.sin(angle) * dist;
+
+                        const bw = 6 + (i % 4) * 2.5;
+                        const bd = 6 + ((i + 2) % 4) * 2.5;
+                        const bh = (12 + ((i * 7) % 28)) * city.size * (dist < 45 ? 1.5 : 0.85);
+
+                        const mat = i % 2 === 0 ? glassMat.clone() : concreteMat.clone();
+                        const mesh = new THREE.Mesh(bldgGeoms[i % 2], mat);
+                        mesh.scale.set(bw, bh, bd);
+                        mesh.position.set(bx, bh * 0.5, bz);
+                        cityGroup.add(mesh);
+
+                        // Register in destructible array (World coordinates)
+                        this.destructibleBuildings.push({
+                            mesh,
+                            wx: city.x + bx,
+                            wy: Math.max(1.5, baseH) + bh * 0.5,
+                            wz: city.z + bz,
+                            baseY: Math.max(1.5, baseH),
+                            origH: bh,
+                            hp: 100,
+                            destroyed: false
+                        });
+                    }
+
+                    // Signature Real-World Landmarks per City
+                    this.addCitySignatureLandmarks(city, cityGroup);
+
+                    this.scene.add(cityGroup);
+                });
+            }
+
+            addCitySignatureLandmarks(city, group) {
+                const neonCyan = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x0088aa, metalness: 0.8, roughness: 0.2 });
+                const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x78350f, metalness: 0.85, roughness: 0.2 });
+                const whiteTowerMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x1e293b, roughness: 0.4 });
+                const redAccentMat = new THREE.MeshStandardMaterial({ color: 0xff2a4b, emissive: 0x881337 });
+
+                if (city.id === 'seoul') {
+                    // 1. Lotte World Tower (Tapered Megatall Spire)
+                    const lotte = new THREE.Mesh(new THREE.ConeGeometry(9, 135, 8), neonCyan);
+                    lotte.position.set(42, 67.5, 18);
+                    group.add(lotte);
+
+                    // 2. Namsan Seoul Tower (Mountain Hill + Needle Spire)
+                    const namsanHill = new THREE.Mesh(new THREE.ConeGeometry(28, 26, 10), new THREE.MeshStandardMaterial({ color: 0x2d4a22 }));
+                    namsanHill.position.set(-15, 13, -12);
+                    const nTowerShaft = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.2, 48, 8), whiteTowerMat);
+                    nTowerShaft.position.set(-15, 45, -12);
+                    const nTowerPod = new THREE.Mesh(new THREE.CylinderGeometry(5, 4, 6, 10), redAccentMat);
+                    nTowerPod.position.set(-15, 62, -12);
+                    group.add(namsanHill, nTowerShaft, nTowerPod);
+
+                    // 3. 63 Building (Golden Yeouido Skyscraper)
+                    const b63 = new THREE.Mesh(new THREE.BoxGeometry(12, 74, 7), goldMat);
+                    b63.position.set(-48, 37, 14);
+                    group.add(b63);
+
+                    // 4. Han River Bridges
+                    const bridge = new THREE.Mesh(new THREE.BoxGeometry(110, 2, 7), whiteTowerMat);
+                    bridge.position.set(0, 4, 6);
+                    group.add(bridge);
+                } else if (city.id === 'busan') {
+                    // Gwangan Diamond Bridge
+                    const deck = new THREE.Mesh(new THREE.BoxGeometry(130, 2.2, 8), neonCyan);
+                    deck.position.set(15, 8, 35);
+                    const pylon1 = new THREE.Mesh(new THREE.BoxGeometry(3, 36, 10), whiteTowerMat);
+                    pylon1.position.set(-18, 18, 35);
+                    const pylon2 = pylon1.clone();
+                    pylon2.position.x = 48;
+                    group.add(deck, pylon1, pylon2);
+
+                    // Haeundae LCT Supertalls
+                    const lct1 = new THREE.Mesh(new THREE.BoxGeometry(11, 105, 11), neonCyan);
+                    lct1.position.set(35, 52.5, -15);
+                    const lct2 = new THREE.Mesh(new THREE.BoxGeometry(9, 86, 9), whiteTowerMat);
+                    lct2.position.set(50, 43, -10);
+                    group.add(lct1, lct2);
+                } else if (city.id === 'incheon') {
+                    // Incheon Grand Bridge
+                    const bridge = new THREE.Mesh(new THREE.BoxGeometry(140, 2, 8), goldMat);
+                    bridge.position.set(-30, 9, 25);
+                    const p1 = new THREE.Mesh(new THREE.ConeGeometry(4, 42, 4), whiteTowerMat);
+                    p1.position.set(-50, 21, 25);
+                    const p2 = p1.clone();
+                    p2.position.x = -10;
+                    group.add(bridge, p1, p2);
+
+                    // Songdo Northeast Asia Trade Tower
+                    const neatt = new THREE.Mesh(new THREE.BoxGeometry(12, 82, 12), neonCyan);
+                    neatt.position.set(12, 41, 10);
+                    group.add(neatt);
+                } else if (city.id === 'daejeon') {
+                    // Hanbit Tower (Expo Science Park)
+                    const shaft = new THREE.Mesh(new THREE.ConeGeometry(5, 58, 8), whiteTowerMat);
+                    shaft.position.set(0, 29, 0);
+                    const ring = new THREE.Mesh(new THREE.TorusGeometry(8, 1.5, 8, 16), redAccentMat);
+                    ring.rotation.x = Math.PI / 2;
+                    ring.position.set(0, 36, 0);
+                    group.add(shaft, ring);
+                } else if (city.id === 'pyongyang') {
+                    // 1. Ryugyong Hotel (105-story Pyramid Skyscraper)
+                    const ryugyong = new THREE.Mesh(new THREE.ConeGeometry(24, 112, 3), neonCyan);
+                    ryugyong.position.set(0, 56, -15);
+                    group.add(ryugyong);
+
+                    // 2. Juche Tower & Torch
+                    const jucheShaft = new THREE.Mesh(new THREE.BoxGeometry(5, 68, 5), whiteTowerMat);
+                    jucheShaft.position.set(32, 34, 12);
+                    const torch = new THREE.Mesh(new THREE.ConeGeometry(4, 11, 8), redAccentMat);
+                    torch.position.set(32, 72, 12);
+                    group.add(jucheShaft, torch);
+
+                    // 3. Arch of Triumph
+                    const arch = new THREE.Mesh(new THREE.BoxGeometry(18, 22, 8), whiteTowerMat);
+                    arch.position.set(-25, 11, 15);
+                    group.add(arch);
+                } else {
+                    // City Central Landmark Spire
+                    const spire = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 4.5, 52 * city.size, 8), neonCyan);
+                    spire.position.set(0, 26 * city.size, 0);
+                    group.add(spire);
+                }
+            }
+
+            buildRoadTraffic() {
+                // Instanced Ground Vehicles moving along highways between major cities
+                const count = 160;
+                const carGeom = new THREE.BoxGeometry(1.8, 1.1, 3.8);
+                const carMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x334155, roughness: 0.4 });
+                this.vehicleInstanced = new THREE.InstancedMesh(carGeom, carMat, count);
+                this.scene.add(this.vehicleInstanced);
+
+                const routes = [
+                    { a: CITIES[0], b: CITIES[2] }, // Seoul - Suwon
+                    { a: CITIES[0], b: CITIES[1] }, // Seoul - Incheon
+                    { a: CITIES[2], b: CITIES[6] }, // Suwon - Daejeon
+                    { a: CITIES[6], b: CITIES[8] }, // Daejeon - Daegu
+                    { a: CITIES[8], b: CITIES[9] }, // Daegu - Busan
+                    { a: CITIES[6], b: CITIES[12] }, // Daejeon - Gwangju
+                    { a: CITIES[16], b: CITIES[18] } // Pyongyang - Nampo
+                ];
+
+                for (let i = 0; i < count; i++) {
+                    const r = routes[i % routes.length];
+                    const dir = i % 2 === 0 ? 1 : -1;
+                    this.vehicles.push({
+                        ax: r.a.x + dir * 2.5,
+                        az: r.a.z + dir * 2.5,
+                        bx: r.b.x + dir * 2.5,
+                        bz: r.b.z + dir * 2.5,
+                        t: Math.random(),
+                        speed: (0.015 + Math.random() * 0.012) * dir
+                    });
+                }
+            }
+
+            buildAIAircraft() {
+                // Friendly Patrol Fighters & Commercial Airliners flying across Korea
+                for (let i = 0; i < 8; i++) {
+                    const isFighter = i % 2 === 0;
+                    const mesh = isFighter
+                        ? createFighterMesh(AIRCRAFT_DB[i % AIRCRAFT_DB.length])
+                        : this.createAirlinerMesh();
+                    mesh.scale.setScalar(isFighter ? 1.1 : 1.6);
+                    this.scene.add(mesh);
+
+                    this.aiAircraft.push({
+                        mesh,
+                        centerX: (Math.random() - 0.5) * 1400,
+                        centerZ: (Math.random() - 0.5) * 2600,
+                        radius: 260 + Math.random() * 320,
+                        altitude: isFighter ? (180 + Math.random() * 140) : (320 + Math.random() * 100),
+                        angle: Math.random() * Math.PI * 2,
+                        angularSpeed: (isFighter ? 0.16 : 0.08) * (i % 2 === 0 ? 1 : -1)
+                    });
+                }
+            }
+
+            createAirlinerMesh() {
+                const g = new THREE.Group();
+                const white = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.4, roughness: 0.3 });
+                const blue = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 13, 10), white);
+                body.rotation.x = Math.PI / 2;
+                const wing = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 2.6), white);
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.8, 2.2), blue);
+                tail.position.set(0, 1.5, 5.2);
+                g.add(body, wing, tail);
+                return g;
+            }
+
+            buildClouds() {
+                const cloudMat = new THREE.MeshLambertMaterial({
+                    color: 0xffffff,
+                    transparent: true,
+                    opacity: 0.78
+                });
+                const puffGeom = new THREE.DodecahedronGeometry(26, 1);
+
+                for (let i = 0; i < 65; i++) {
+                    const cluster = new THREE.Group();
+                    const puffs = 3 + (i % 4);
+                    for (let p = 0; p < puffs; p++) {
+                        const m = new THREE.Mesh(puffGeom, cloudMat);
+                        m.position.set((p - 1.5) * 22, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 18);
+                        m.scale.set(1.2 + Math.random() * 0.6, 0.55, 1.0 + Math.random() * 0.5);
+                        cluster.add(m);
+                    }
+                    cluster.position.set(
+                        (Math.random() - 0.5) * 3400,
+                        240 + Math.random() * 220,
+                        (Math.random() - 0.5) * 5200
+                    );
+                    this.scene.add(cluster);
+                    this.clouds.push(cluster);
+                }
+            }
+
+            update(dt, playerPos) {
+                const dummy = new THREE.Object3D();
+
+                // Update Road Traffic (InstancedMesh)
+                if (this.vehicleInstanced) {
+                    for (let i = 0; i < this.vehicles.length; i++) {
+                        const v = this.vehicles[i];
+                        v.t += v.speed * dt;
+                        if (v.t > 1) v.t -= 1;
+                        if (v.t < 0) v.t += 1;
+
+                        const vx = v.ax + (v.bx - v.ax) * v.t;
+                        const vz = v.az + (v.bz - v.az) * v.t;
+                        const vy = Math.max(2.2, this.getTerrainHeight(vx, vz) + 0.6);
+
+                        dummy.position.set(vx, vy, vz);
+                        dummy.lookAt(v.bx, vy, v.bz);
+                        dummy.updateMatrix();
+                        this.vehicleInstanced.setMatrixAt(i, dummy.matrix);
+                    }
+                    this.vehicleInstanced.instanceMatrix.needsUpdate = true;
+                }
+
+                // Update AI Patrol Jets & Airliners
+                for (let i = 0; i < this.aiAircraft.length; i++) {
+                    const ai = this.aiAircraft[i];
+                    ai.angle += ai.angularSpeed * dt;
+                    const nx = ai.centerX + Math.cos(ai.angle) * ai.radius;
+                    const nz = ai.centerZ + Math.sin(ai.angle) * ai.radius;
+
+                    const nextAngle = ai.angle + ai.angularSpeed * 0.05;
+                    const tx = ai.centerX + Math.cos(nextAngle) * ai.radius;
+                    const tz = ai.centerZ + Math.sin(nextAngle) * ai.radius;
+
+                    ai.mesh.position.set(nx, ai.altitude, nz);
+                    ai.mesh.lookAt(tx, ai.altitude, tz);
+                    ai.mesh.rotateY(Math.PI); // Model nose points -Z
+                    ai.mesh.rotateZ(ai.angularSpeed > 0 ? 0.35 : -0.35);
+                }
+
+                // Subtle Cloud Drift & Distance Culling
+                for (let i = 0; i < this.clouds.length; i++) {
+                    const c = this.clouds[i];
+                    c.position.x += 2.5 * dt;
+                    if (c.position.x > 1900) c.position.x = -1900;
+                    const dist = Math.hypot(c.position.x - playerPos.x, c.position.z - playerPos.z);
+                    c.visible = dist < 2400;
+                }
+            }
+        }
+
+        // =========================================================================
+        // 5. ORDNANCE & REAL-TIME BUILDING DESTRUCTION SYSTEM
+        // =========================================================================
+        class OrdnanceSystem {
+            constructor(scene, world, onScoreAdd) {
+                this.scene = scene;
+                this.world = world;
+                this.onScoreAdd = onScoreAdd;
+                this.projectiles = [];
+                this.particles = [];
+                this.shockwaves = [];
+            }
+
+            fire(weaponSpec, originPos, quaternion, initialSpeed, targetCity) {
+                sound.playWeaponFire(weaponSpec.id);
+
+                const mesh = new THREE.Group();
+                const bodyGeom = new THREE.CylinderGeometry(0.16, 0.16, 2.4, 8);
+                bodyGeom.rotateX(Math.PI / 2);
+                const body = new THREE.Mesh(bodyGeom, new THREE.MeshBasicMaterial({ color: weaponSpec.color }));
+                mesh.add(body);
+
+                mesh.position.copy(originPos);
+                mesh.quaternion.copy(quaternion);
+                this.scene.add(mesh);
+
+                const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(quaternion);
+                const velocity = forward.multiplyScalar(initialSpeed + weaponSpec.speed * 6);
+
+                this.projectiles.push({
+                    mesh,
+                    spec: weaponSpec,
+                    velocity,
+                    life: 6.5,
+                    targetCity
+                });
+            }
+
+            spawnExplosion(pos, radius, colorHex) {
+                sound.playExplosion();
+
+                // Expanding Shockwave Ring
+                const ringGeom = new THREE.RingGeometry(1, 3.5, 24);
+                ringGeom.rotateX(-Math.PI / 2);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: colorHex,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.95
+                });
+                const ring = new THREE.Mesh(ringGeom, ringMat);
+                ring.position.set(pos.x, pos.y + 1.5, pos.z);
+                this.scene.add(ring);
+                this.shockwaves.push({ mesh: ring, scale: 1, maxScale: radius * 0.7, life: 0.65 });
+
+                // Fireball, Smoke & Debris Particles
+                const pGeom = new THREE.DodecahedronGeometry(1.4, 0);
+                for (let i = 0; i < 24; i++) {
+                    const isFire = i < 14;
+                    const mat = new THREE.MeshBasicMaterial({
+                        color: isFire ? (i % 2 === 0 ? 0xff5500 : 0xffcc00) : 0x334155,
+                        transparent: true,
+                        opacity: 0.95
+                    });
+                    const p = new THREE.Mesh(pGeom, mat);
+                    p.position.copy(pos);
+                    const vel = new THREE.Vector3(
+                        (Math.random() - 0.5) * radius * 1.4,
+                        Math.random() * radius * 1.1 + 8,
+                        (Math.random() - 0.5) * radius * 1.4
+                    );
+                    this.scene.add(p);
+                    this.particles.push({
+                        mesh: p,
+                        vel,
+                        life: 0.8 + Math.random() * 0.6,
+                        maxLife: 1.4,
+                        scale: 1 + Math.random() * 1.8
+                    });
+                }
+
+                // Virtual Structural Destruction on Nearby Buildings
+                let hits = 0;
+                const buildings = this.world.destructibleBuildings;
+                for (let i = 0; i < buildings.length; i++) {
+                    const b = buildings[i];
+                    if (b.destroyed) continue;
+                    const dist = Math.hypot(b.wx - pos.x, b.wz - pos.z);
+                    if (dist < radius * 1.35) {
+                        const dmg = (1 - dist / (radius * 1.35)) * 120;
+                        b.hp -= dmg;
+                        hits++;
+
+                        if (b.hp <= 0) {
+                            // Collapse building into scorched rubble
+                            b.destroyed = true;
+                            b.mesh.scale.y = Math.max(2.5, b.origH * 0.14);
+                            b.mesh.position.y = b.mesh.scale.y * 0.5;
+                            b.mesh.material.color.setHex(0x1e1b18);
+                            b.mesh.material.emissive.setHex(0x331100);
+                            this.onScoreAdd(250);
+                        } else {
+                            // Partial structural damage & scorch marks
+                            const ratio = Math.max(0.35, b.hp / 100);
+                            b.mesh.scale.y = b.origH * ratio;
+                            b.mesh.position.y = b.mesh.scale.y * 0.5;
+                            b.mesh.material.color.setHex(0x473c38);
+                            this.onScoreAdd(75);
+                        }
+                    }
+                }
+                if (hits === 0) this.onScoreAdd(25);
+            }
+
+            update(dt) {
+                // Update Projectiles
+                for (let i = this.projectiles.length - 1; i >= 0; i--) {
+                    const p = this.projectiles[i];
+                    p.life -= dt;
+
+                    // Gravity drop for bombs/rockets, homing guidance for guided munitions
+                    if (p.spec.type === 'bomb') {
+                        p.velocity.y -= 28 * dt;
+                    } else if (p.spec.type === 'guided' && p.targetCity) {
+                        const targetVec = new THREE.Vector3(p.targetCity.x, 10, p.targetCity.z).sub(p.mesh.position).normalize();
+                        p.velocity.lerp(targetVec.multiplyScalar(p.velocity.length()), 2.2 * dt);
+                    } else {
+                        p.velocity.y -= 4 * dt;
+                    }
+
+                    p.mesh.position.addScaledVector(p.velocity, dt);
+
+                    // Smoke Trail
+                    if (Math.random() < 0.65) {
+                        const trail = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.35, 5, 5),
+                            new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.6 })
+                        );
+                        trail.position.copy(p.mesh.position);
+                        this.scene.add(trail);
+                        this.particles.push({ mesh: trail, vel: new THREE.Vector3(0, 1, 0), life: 0.45, maxLife: 0.45, scale: 0.8 });
+                    }
+
+                    const groundY = Math.max(0, this.world.getTerrainHeight(p.mesh.position.x, p.mesh.position.z));
+                    if (p.mesh.position.y <= groundY + 1.5 || p.life <= 0) {
+                        this.spawnExplosion(p.mesh.position, p.spec.radius, p.spec.color);
+                        this.scene.remove(p.mesh);
+                        this.projectiles.splice(i, 1);
+                    }
+                }
+
+                // Update Explosion Particles
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const pt = this.particles[i];
+                    pt.life -= dt;
+                    pt.vel.y -= 14 * dt;
+                    pt.mesh.position.addScaledVector(pt.vel, dt);
+                    const ratio = Math.max(0, pt.life / pt.maxLife);
+                    pt.mesh.scale.setScalar(pt.scale * (1.5 - ratio * 0.5));
+                    pt.mesh.material.opacity = ratio;
+
+                    if (pt.life <= 0) {
+                        this.scene.remove(pt.mesh);
+                        this.particles.splice(i, 1);
+                    }
+                }
+
+                // Update Shockwave Rings
+                for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+                    const sw = this.shockwaves[i];
+                    sw.life -= dt;
+                    sw.scale += (sw.maxScale - sw.scale) * 8 * dt;
+                    sw.mesh.scale.setScalar(sw.scale);
+                    sw.mesh.material.opacity = Math.max(0, sw.life / 0.65);
+
+                    if (sw.life <= 0) {
+                        this.scene.remove(sw.mesh);
+                        this.shockwaves.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        // =========================================================================
+        // 6. TACTICAL KOREAN PENINSULA MAP & RADAR MINIMAP
+        // =========================================================================
+        class TacticalMapController {
+            constructor(onSelectCity) {
+                this.canvas = document.getElementById('tactical-map-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.miniCanvas = document.getElementById('minimap-canvas');
+                this.miniCtx = this.miniCanvas.getContext('2d');
+                this.onSelectCity = onSelectCity;
+
+                this.zoom = 1.0;
+                this.panX = 0;
+                this.panY = 0;
+                this.isDragging = false;
+                this.dragStart = { x: 0, y: 0 };
+
+                // Simplified Korean Peninsula Coastline Polygon (World X, Z coordinates)
+                this.peninsulaOutline = [
+                    [-1450, -2550], [-1150, -2400], [-1080, -1720], [-820, -1480],
+                    [-920, -920], [-650, -450], [-720, -150], [-680, 450],
+                    [-780, 1250], [-760, 1880], [-250, 1950], [320, 1850],
+                    [820, 1660], [920, 1050], [820, 350], [780, -320],
+                    [450, -950], [120, -1460], [280, -2060], [750, -2650],
+                    [1250, -3300], [650, -3650], [-150, -3450], [-850, -2950]
+                ];
+                this.jejuOutline = [
+                    [-820, 2720], [-540, 2720], [-520, 2860], [-840, 2860]
+                ];
+
+                this.bindEvents();
+            }
+
+            bindEvents() {
+                const getPos = (e) => {
+                    const rect = this.canvas.getBoundingClientRect();
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    return { x: clientX - rect.left, y: clientY - rect.top };
+                };
+
+                let moved = false;
+
+                const onDown = (e) => {
+                    this.isDragging = true;
+                    moved = false;
+                    const p = getPos(e);
+                    this.dragStart = { x: p.x - this.panX, y: p.y - this.panY };
+                };
+
+                const onMove = (e) => {
+                    if (!this.isDragging) return;
+                    moved = true;
+                    const p = getPos(e);
+                    this.panX = p.x - this.dragStart.x;
+                    this.panY = p.y - this.dragStart.y;
+                };
+
+                const onUp = (e) => {
+                    if (!this.isDragging) return;
+                    this.isDragging = false;
+                    if (!moved) {
+                        const rect = this.canvas.getBoundingClientRect();
+                        const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+                        const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+                        this.handleTap(clientX - rect.left, clientY - rect.top);
+                    }
+                };
+
+                this.canvas.addEventListener('mousedown', onDown);
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
+
+                this.canvas.addEventListener('touchstart', onDown, { passive: true });
+                this.canvas.addEventListener('touchmove', onMove, { passive: true });
+                this.canvas.addEventListener('touchend', onUp);
+
+                this.canvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const delta = e.deltaY < 0 ? 1.15 : 0.87;
+                    this.zoom = Math.max(0.65, Math.min(3.5, this.zoom * delta));
+                }, { passive: false });
+            }
+
+            worldToScreen(wx, wz, width, height) {
+                const scale = (Math.min(width, height) / 6800) * this.zoom;
+                const sx = width * 0.5 + this.panX + wx * scale;
+                const sy = height * 0.56 + this.panY + wz * scale;
+                return { x: sx, y: sy };
+            }
+
+            handleTap(sx, sy) {
+                const rect = this.canvas.getBoundingClientRect();
+                let closest = null;
+                let minDist = 36;
+                CITIES.forEach(c => {
+                    const p = this.worldToScreen(c.x, c.z, rect.width, rect.height);
+                    const d = Math.hypot(p.x - sx, p.y - sy);
+                    if (d < minDist) {
+                        minDist = d;
+                        closest = c;
+                    }
+                });
+                if (closest) {
+                    sound.playRadioBeep(true);
+                    this.onSelectCity(closest);
+                }
+            }
+
+            renderFullMap(playerPos, playerHeading, targetCity) {
+                const parent = this.canvas.parentElement;
+                if (!parent) return;
+                const w = parent.clientWidth;
+                const h = parent.clientHeight;
+                if (this.canvas.width !== w || this.canvas.height !== h) {
+                    this.canvas.width = w;
+                    this.canvas.height = h;
+                }
+
+                const ctx = this.ctx;
+                ctx.fillStyle = '#030811';
+                ctx.fillRect(0, 0, w, h);
+
+                // Tactical Grid Lines
+                ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+                ctx.lineWidth = 1;
+                const step = 45 * this.zoom;
+                for (let x = (w * 0.5 + this.panX) % step; x < w; x += step) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+                }
+                for (let y = (h * 0.5 + this.panY) % step; y < h; y += step) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+                }
+
+                // Draw Korean Peninsula Landmass
+                const drawPoly = (pts, fill, stroke) => {
+                    ctx.beginPath();
+                    pts.forEach((pt, idx) => {
+                        const s = this.worldToScreen(pt[0], pt[1], w, h);
+                        if (idx === 0) ctx.moveTo(s.x, s.y);
+                        else ctx.lineTo(s.x, s.y);
+                    });
+                    ctx.closePath();
+                    ctx.fillStyle = fill;
+                    ctx.fill();
+                    ctx.strokeStyle = stroke;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                };
+
+                drawPoly(this.peninsulaOutline, 'rgba(14, 38, 62, 0.72)', 'rgba(0, 240, 255, 0.55)');
+                drawPoly(this.jejuOutline, 'rgba(14, 38, 62, 0.72)', 'rgba(0, 240, 255, 0.55)');
+
+                // Draw DMZ / Military Demarcation Line
+                const dmzW = this.worldToScreen(-680, -450, w, h);
+                const dmzE = this.worldToScreen(480, -640, w, h);
+                ctx.save();
+                ctx.setLineDash([6, 4]);
+                ctx.strokeStyle = '#ffaa00';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(dmzW.x, dmzW.y);
+                ctx.lineTo(dmzE.x, dmzE.y);
+                ctx.stroke();
+                ctx.fillStyle = '#ffaa00';
+                ctx.font = 'bold 10px Orbitron';
+                ctx.fillText('DMZ / MDL', dmzE.x + 8, dmzE.y);
+                ctx.restore();
+
+                // Flight Path Line from Player / Osan AB to Target City
+                const pScreen = this.worldToScreen(playerPos.x, playerPos.z, w, h);
+                const tScreen = this.worldToScreen(targetCity.x, targetCity.z, w, h);
+                ctx.save();
+                ctx.setLineDash([8, 6]);
+                ctx.strokeStyle = '#39ff14';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(pScreen.x, pScreen.y);
+                ctx.lineTo(tScreen.x, tScreen.y);
+                ctx.stroke();
+                ctx.restore();
+
+                // Osan Air Base Marker
+                const osanS = this.worldToScreen(OSAN_AB.x, OSAN_AB.z, w, h);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(osanS.x - 4, osanS.y - 4, 8, 8);
+                ctx.font = 'bold 10px Orbitron';
+                ctx.fillText('OSAN AB', osanS.x + 8, osanS.y + 3);
+
+                // Draw All 23 Cities
+                CITIES.forEach(c => {
+                    const s = this.worldToScreen(c.x, c.z, w, h);
+                    const isTarget = c.id === targetCity.id;
+
+                    if (isTarget) {
+                        ctx.strokeStyle = '#39ff14';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, 11, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+
+                    ctx.fillStyle = isTarget ? '#39ff14' : c.color;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, isTarget ? 5 : 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = isTarget ? '#39ff14' : '#e2e8f0';
+                    ctx.font = isTarget ? 'bold 12px Rajdhani' : '11px Rajdhani';
+                    ctx.fillText(`${c.name} (${c.kr})`, s.x + 7, s.y + 4);
+                });
+
+                // Player Aircraft Icon
+                ctx.save();
+                ctx.translate(pScreen.x, pScreen.y);
+                ctx.rotate(-playerHeading);
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(0, -10);
+                ctx.lineTo(7, 8);
+                ctx.lineTo(0, 4);
+                ctx.lineTo(-7, 8);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            renderMinimap(playerPos, playerHeading, targetCity) {
+                const w = this.miniCanvas.width;
+                const h = this.miniCanvas.height;
+                const ctx = this.miniCtx;
+
+                ctx.fillStyle = '#030811';
+                ctx.fillRect(0, 0, w, h);
+
+                // Radar Concentric Circles
+                ctx.strokeStyle = 'rgba(0, 240, 255, 0.22)';
+                ctx.lineWidth = 1;
+                [26, 52].forEach(r => {
+                    ctx.beginPath();
+                    ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+                    ctx.stroke();
+                });
+
+                const radarRange = 1600; // World units visible on radar
+                const toRadar = (wx, wz) => {
+                    const dx = wx - playerPos.x;
+                    const dz = wz - playerPos.z;
+                    // Rotate relative to player heading (Heading-up radar)
+                    const cos = Math.cos(playerHeading);
+                    const sin = Math.sin(playerHeading);
+                    const rx = dx * cos - dz * sin;
+                    const rz = dx * sin + dz * cos;
+                    return {
+                        x: w / 2 + (rx / radarRange) * (w * 0.48),
+                        y: h / 2 + (rz / radarRange) * (h * 0.48)
+                    };
+                };
+
+                // Target Vector Line
+                const tPos = toRadar(targetCity.x, targetCity.z);
+                const clampedX = Math.max(8, Math.min(w - 8, tPos.x));
+                const clampedY = Math.max(8, Math.min(h - 8, tPos.y));
+
+                ctx.strokeStyle = 'rgba(57, 255, 20, 0.65)';
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(w / 2, h / 2);
+                ctx.lineTo(clampedX, clampedY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Nearby Cities on Radar
+                CITIES.forEach(c => {
+                    const p = toRadar(c.x, c.z);
+                    if (p.x > 4 && p.x < w - 4 && p.y > 4 && p.y < h - 4) {
+                        ctx.fillStyle = c.id === targetCity.id ? '#39ff14' : c.color;
+                        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+                    }
+                });
+
+                // Target Diamond (Clamped to radar rim if far)
+                ctx.fillStyle = '#39ff14';
+                ctx.beginPath();
+                ctx.arc(clampedX, clampedY, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Center Ownship Triangle
+                ctx.fillStyle = '#00f0ff';
+                ctx.beginPath();
+                ctx.moveTo(w / 2, h / 2 - 6);
+                ctx.lineTo(w / 2 + 5, h / 2 + 5);
+                ctx.lineTo(w / 2 - 5, h / 2 + 5);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // =========================================================================
+        // 7. MAIN FLIGHT GAME ENGINE & UI CONTROLLER
+        // =========================================================================
+        class KoreanAirOperationsApp {
+            constructor() {
+                this.canvas = document.getElementById('game-canvas');
+                this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+                this.scene = new THREE.Scene();
+                this.scene.fog = new THREE.FogExp2(0x7aa8d6, 0.00042);
+
+                this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 4500);
+
+                // Lighting Setup
+                this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.95);
+                this.scene.add(this.hemiLight);
+
+                this.sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+                this.sunLight.position.set(1200, 1800, 900);
+                this.scene.add(this.sunLight);
+
+                // Game State
+                this.mode = 'MENU'; // MENU | HANGAR | PLAYING
+                this.selectedAircraft = AIRCRAFT_DB[0]; // KF-21 default
+                this.targetCity = CITIES[0]; // Seoul default
+                this.selectedWeapon = WEAPONS[0];
+                this.cameraMode = 'THIRD'; // THIRD | FIRST
+                this.timeOfDay = 'day';
+                this.invertPitch = false;
+                this.score = 0;
+
+                // Player Jet State
+                this.playerMesh = null;
+                this.jetPos = new THREE.Vector3(OSAN_AB.x - 20, 3.6, OSAN_AB.z + 95);
+                this.jetQuat = new THREE.Quaternion();
+                this.throttle = 0.0;
+                this.speed = 0.0; // World units per second
+                this.isGrounded = true;
+                this.autoTakeoffActive = false;
+
+                // Control Inputs
+                this.input = {
+                    pitch: 0,
+                    roll: 0,
+                    yaw: 0,
+                    accel: false,
+                    decel: false,
+                    brake: false
+                };
+
+                // Build Subsystems
+                this.world = new KoreaOpenWorld(this.scene);
+                this.ordnance = new OrdnanceSystem(this.scene, this.world, (pts) => {
+                    this.score += pts;
+                    document.getElementById('hud-score').textContent = this.score;
+                });
+
+                this.tacticalMap = new TacticalMapController((city) => {
+                    this.setTargetCity(city);
+                });
+
+                // Hangar 3D Preview Pivot
+                this.hangarPivot = new THREE.Group();
+                this.scene.add(this.hangarPivot);
+                this.hangarRotY = 0.6;
+
+                this.rebuildPlayerAircraft();
+                this.initUI();
+                this.bindControls();
+
+                // Reticle 2D Canvas
+                this.reticleCanvas = document.getElementById('hud-reticle-canvas');
+                this.reticleCtx = this.reticleCanvas.getContext('2d');
+
+                this.lastTime = performance.now();
+                this.fpsFrames = 0;
+                this.fpsTime = 0;
+                this.lastFireTime = 0;
+
+                this.setTimeOfDay('day');
+                this.animate = this.animate.bind(this);
+                requestAnimationFrame(this.animate);
+            }
+
+            rebuildPlayerAircraft() {
+                if (this.playerMesh) {
+                    this.scene.remove(this.playerMesh);
+                }
+                this.playerMesh = createFighterMesh(this.selectedAircraft);
+                this.scene.add(this.playerMesh);
+
+                if (this.hangarPivot.children.length > 0) {
+                    this.hangarPivot.remove(this.hangarPivot.children[0]);
+                }
+                const hangarClone = createFighterMesh(this.selectedAircraft);
+                hangarClone.scale.setScalar(1.35);
+                this.hangarPivot.add(hangarClone);
+
+                // Update UI labels
+                document.getElementById('menu-selected-jet').textContent = this.selectedAircraft.name.split(' ')[0];
+                document.getElementById('brief-aircraft').textContent = this.selectedAircraft.name;
+                document.getElementById('hud-aircraft-name').textContent = this.selectedAircraft.name.split(' ')[0];
+            }
+
+            setTargetCity(city) {
+                this.targetCity = city;
+                document.getElementById('menu-selected-dest').textContent = city.name;
+                document.getElementById('brief-target').textContent = `${city.name} (${city.kr})`;
+                document.getElementById('hud-target-name').textContent = city.name;
+                document.getElementById('wp-marker-name').textContent = city.name;
+
+                // Update Map Info Card
+                const distKm = (Math.hypot(city.x - this.jetPos.x, city.z - this.jetPos.z) * 0.12).toFixed(1);
+                const brg = Math.round((Math.atan2(city.x - this.jetPos.x, -(city.z - this.jetPos.z)) * 180 / Math.PI + 360) % 360);
+                document.getElementById('map-city-title').textContent = `${city.name} (${city.kr})`;
+                document.getElementById('map-city-landmarks').textContent = `랜드마크: ${city.landmarks.join(', ')}`;
+                document.getElementById('map-city-dist').textContent = `거리: ${distKm} KM`;
+                document.getElementById('map-city-bearing').textContent = `방위: ${brg}°`;
+
+                this.renderCitySidebar();
+            }
+
+            setTimeOfDay(time) {
+                this.timeOfDay = time;
+                document.querySelectorAll('.setting-time-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.time === time);
+                });
+
+                if (time === 'day') {
+                    this.scene.background = new THREE.Color(0x6ba4d9);
+                    this.scene.fog.color.setHex(0x7aa8d6);
+                    this.sunLight.color.setHex(0xfffbeb);
+                    this.sunLight.intensity = 1.35;
+                    this.hemiLight.intensity = 0.95;
+                    document.getElementById('brief-time').textContent = 'DAYLIGHT / CLEAR';
+                } else if (time === 'sunset') {
+                    this.scene.background = new THREE.Color(0xd96b43);
+                    this.scene.fog.color.setHex(0xc2593f);
+                    this.sunLight.color.setHex(0xff8c42);
+                    this.sunLight.intensity = 1.25;
+                    this.hemiLight.intensity = 0.7;
+                    document.getElementById('brief-time').textContent = 'SUNSET / GOLDEN HOUR';
+                } else {
+                    this.scene.background = new THREE.Color(0x050b18);
+                    this.scene.fog.color.setHex(0x071024);
+                    this.sunLight.color.setHex(0x6495ed);
+                    this.sunLight.intensity = 0.45;
+                    this.hemiLight.intensity = 0.4;
+                    document.getElementById('brief-time').textContent = 'NIGHT OPS / NVG';
+                }
+            }
+
+            showAlert(title, sub) {
+                const banner = document.getElementById('hud-alert-banner');
+                document.getElementById('hud-alert-title').textContent = title;
+                document.getElementById('hud-alert-sub').textContent = sub;
+                banner.style.opacity = '1';
+                sound.playRadioBeep(true);
+                clearTimeout(this.alertTimer);
+                this.alertTimer = setTimeout(() => {
+                    banner.style.opacity = '0';
+                }, 4200);
+            }
+
+            startNewOperation() {
+                sound.init();
+                sound.resume();
+                sound.playRadioBeep(true);
+
+                // Reset aircraft on Osan Air Base Runway 09L facing North
+                this.jetPos.set(OSAN_AB.x - 20, 3.6, OSAN_AB.z + 95);
+                this.jetQuat.identity();
+                this.throttle = 0.15;
+                this.speed = 0;
+                this.isGrounded = true;
+                this.autoTakeoffActive = false;
+
+                this.switchScreen('PLAYING');
+                document.getElementById('takeoff-guide-box').style.display = 'block';
+                this.showAlert('OSAN TOWER: CLEAR FOR SCRAMBLE', '엔진 시동 완료. ACCEL 버튼을 길게 눌러 활주 후 기수를 당겨 이륙하십시오.');
+            }
+
+            switchScreen(target) {
+                this.mode = target;
+                document.getElementById('screen-main-menu').style.display = target === 'MENU' ? 'flex' : 'none';
+                document.getElementById('screen-aircraft').style.display = target === 'HANGAR' ? 'flex' : 'none';
+                document.getElementById('hud-overlay').style.display = target === 'PLAYING' ? 'block' : 'none';
+
+                this.hangarPivot.visible = (target === 'HANGAR');
+                this.playerMesh.visible = (target !== 'HANGAR');
+            }
+
+            initUI() {
+                // Populate Aircraft Roster
+                const listEl = document.getElementById('aircraft-list');
+                AIRCRAFT_DB.forEach(jet => {
+                    const btn = document.createElement('button');
+                    btn.className = `w-full text-left p-2.5 rounded-lg border transition-all flex items-center justify-between ${jet.id === this.selectedAircraft.id ? 'bg-cyan-500/25 border-[#00f0ff]' : 'bg-[#081222]/80 border-cyan-500/20 hover:border-cyan-400'}`;
+                    btn.innerHTML = `
+                        <div>
+                            <div class="font-orbitron text-xs sm:text-sm font-bold text-white">${jet.name}</div>
+                            <div class="text-[10px] text-gray-400">${jet.role}</div>
+                        </div>
+                        <span class="font-orbitron text-[10px] px-1.5 py-0.5 rounded bg-black/50 text-[#00f0ff]">${jet.nation}</span>
+                    `;
+                    btn.onclick = () => {
+                        sound.init();
+                        sound.playRadioBeep(true);
+                        this.selectedAircraft = jet;
+                        this.rebuildPlayerAircraft();
+                        this.updateAircraftSpecsUI();
+                        Array.from(listEl.children).forEach(c => {
+                            c.classList.remove('bg-cyan-500/25', 'border-[#00f0ff]');
+                            c.classList.add('bg-[#081222]/80', 'border-cyan-500/20');
+                        });
+                        btn.classList.add('bg-cyan-500/25', 'border-[#00f0ff]');
+                    };
+                    listEl.appendChild(btn);
+                });
+                this.updateAircraftSpecsUI();
+                this.renderCitySidebar();
+            }
+
+            updateAircraftSpecsUI() {
+                const j = this.selectedAircraft;
+                document.getElementById('spec-role').textContent = j.role;
+                document.getElementById('spec-name').textContent = j.name;
+                document.getElementById('spec-nation').textContent = j.nation;
+                document.getElementById('spec-desc').textContent = j.desc;
+                document.getElementById('spec-speed-val').textContent = `${j.maxSpeed} KTS`;
+                document.getElementById('spec-speed-bar').style.width = `${j.speedPct}%`;
+                document.getElementById('spec-agility-val').textContent = `${j.agility} / 100`;
+                document.getElementById('spec-agility-bar').style.width = `${j.agility}%`;
+                document.getElementById('spec-alt-val').textContent = `${j.maxAlt.toLocaleString()} FT`;
+                document.getElementById('spec-alt-bar').style.width = `${j.altPct}%`;
+                document.getElementById('spec-thrust-val').textContent = j.engines === 2 ? 'TWIN AFTERBURNER' : 'SINGLE AFTERBURNER';
+                document.getElementById('spec-thrust-bar').style.width = `${j.thrustPct}%`;
+            }
+
+            renderCitySidebar() {
+                const container = document.getElementById('map-city-list');
+                container.innerHTML = '';
+                CITIES.forEach(c => {
+                    const isSel = c.id === this.targetCity.id;
+                    const item = document.createElement('button');
+                    item.className = `w-full text-left px-2.5 py-1.5 rounded text-xs flex items-center justify-between border ${isSel ? 'bg-[#39ff14]/20 border-[#39ff14] text-[#39ff14]' : 'bg-[#081222]/70 border-cyan-500/20 text-gray-200 hover:border-cyan-400'}`;
+                    item.innerHTML = `
+                        <span class="font-bold">${c.name} (${c.kr})</span>
+                        <span class="text-[10px] font-orbitron ${c.side === 'ROK' ? 'text-[#00f0ff]' : 'text-[#ff2a4b]'}">${c.side}</span>
+                    `;
+                    item.onclick = () => {
+                        sound.playRadioBeep(true);
+                        this.setTargetCity(c);
+                    };
+                    container.appendChild(item);
+                });
+            }
+
+            bindControls() {
+                // Main Menu Navigation
+                document.getElementById('menu-new-op').onclick = () => this.startNewOperation();
+                document.getElementById('menu-aircraft').onclick = () => {
+                    sound.init();
+                    this.switchScreen('HANGAR');
+                };
+                document.getElementById('btn-aircraft-back').onclick = () => this.switchScreen('MENU');
+                document.getElementById('btn-sortie-from-hangar').onclick = () => this.startNewOperation();
+
+                document.getElementById('menu-map').onclick = () => {
+                    sound.init();
+                    document.getElementById('screen-map').style.display = 'flex';
+                };
+                document.getElementById('hud-btn-map').onclick = () => {
+                    document.getElementById('screen-map').style.display = 'flex';
+                };
+                document.getElementById('minimap-wrapper').onclick = () => {
+                    document.getElementById('screen-map').style.display = 'flex';
+                };
+                document.getElementById('btn-map-close').onclick = () => {
+                    document.getElementById('screen-map').style.display = 'none';
+                    if (this.mode === 'PLAYING') {
+                        this.showAlert(`WAYPOINT UPDATED: ${this.targetCity.name}`, `${this.targetCity.kr} 방면으로 항로가 재설정되었습니다.`);
+                    }
+                };
+                document.getElementById('btn-map-zoom-in').onclick = () => { this.tacticalMap.zoom = Math.min(3.5, this.tacticalMap.zoom * 1.25); };
+                document.getElementById('btn-map-zoom-out').onclick = () => { this.tacticalMap.zoom = Math.max(0.65, this.tacticalMap.zoom * 0.8); };
+                document.getElementById('btn-map-reset').onclick = () => { this.tacticalMap.zoom = 1.0; this.tacticalMap.panX = 0; this.tacticalMap.panY = 0; };
+
+                // Settings Modal
+                document.getElementById('menu-settings').onclick = () => {
+                    document.getElementById('screen-settings').style.display = 'flex';
+                };
+                document.getElementById('btn-settings-close').onclick = () => {
+                    document.getElementById('screen-settings').style.display = 'none';
+                };
+                document.querySelectorAll('.setting-time-btn').forEach(btn => {
+                    btn.onclick = () => this.setTimeOfDay(btn.dataset.time);
+                });
+                document.querySelectorAll('.setting-gfx-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        document.querySelectorAll('.setting-gfx-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        const q = btn.dataset.gfx;
+                        this.renderer.setPixelRatio(q === 'low' ? 1 : (q === 'medium' ? Math.min(window.devicePixelRatio, 1.5) : Math.min(window.devicePixelRatio, 2)));
+                    };
+                });
+                document.getElementById('setting-volume').oninput = (e) => {
+                    const v = parseInt(e.target.value, 10);
+                    document.getElementById('setting-vol-label').textContent = `${v}%`;
+                    sound.setVolume(v / 100);
+                };
+                document.getElementById('btn-invert-pitch').onclick = (e) => {
+                    this.invertPitch = !this.invertPitch;
+                    e.target.textContent = this.invertPitch ? 'INVERTED' : 'NORMAL';
+                };
+
+                // Fullscreen & Audio Toggle
+                document.getElementById('btn-fullscreen').onclick = () => {
+                    if (!document.fullscreenElement) {
+                        document.documentElement.requestFullscreen().catch(() => {});
+                    } else {
+                        document.exitFullscreen().catch(() => {});
+                    }
+                };
+                document.getElementById('btn-audio-toggle').onclick = () => {
+                    sound.init();
+                    const on = sound.toggleMute();
+                    document.getElementById('audio-status-text').textContent = on ? '🔊 AUDIO ON' : '🔇 MUTED';
+                };
+
+                // In-Flight HUD Buttons
+                document.getElementById('hud-btn-menu').onclick = () => {
+                    this.switchScreen('MENU');
+                };
+                document.getElementById('hud-btn-cam').onclick = () => this.toggleCameraMode();
+                document.getElementById('btn-auto-takeoff').onclick = () => {
+                    this.autoTakeoffActive = true;
+                    this.throttle = 1.0;
+                    document.getElementById('takeoff-guide-box').style.display = 'none';
+                    this.showAlert('AFTERBURNER ENGAGED', '자동 이륙 시퀀스 가동 중...');
+                };
+
+                // Weapon Selection & Fire
+                document.querySelectorAll('.wpn-select-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        const idx = parseInt(btn.dataset.wpn, 10);
+                        this.selectedWeapon = WEAPONS[idx];
+                        document.getElementById('hud-weapon-name').textContent = this.selectedWeapon.name;
+                        document.querySelectorAll('.wpn-select-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        sound.playRadioBeep(false);
+                    };
+                });
+
+                document.getElementById('btn-fire-weapon').addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    this.triggerFireWeapon();
+                });
+
+                // Holdable Touch Buttons (Throttle, Pitch, Yaw)
+                const bindHoldBtn = (id, onStart, onEnd) => {
+                    const el = document.getElementById(id);
+                    el.addEventListener('pointerdown', (e) => { e.preventDefault(); onStart(); });
+                    el.addEventListener('pointerup', onEnd);
+                    el.addEventListener('pointerleave', onEnd);
+                    el.addEventListener('pointercancel', onEnd);
+                };
+
+                bindHoldBtn('btn-throttle-up', () => { this.input.accel = true; }, () => { this.input.accel = false; });
+                bindHoldBtn('btn-throttle-down', () => { this.input.decel = true; }, () => { this.input.decel = false; });
+                bindHoldBtn('btn-airbrake', () => { this.input.brake = true; }, () => { this.input.brake = false; });
+                bindHoldBtn('btn-pitch-up', () => { this.input.pitch = 1; }, () => { this.input.pitch = 0; });
+                bindHoldBtn('btn-pitch-down', () => { this.input.pitch = -1; }, () => { this.input.pitch = 0; });
+                bindHoldBtn('btn-yaw-left', () => { this.input.yaw = 1; }, () => { this.input.yaw = 0; });
+                bindHoldBtn('btn-yaw-right', () => { this.input.yaw = -1; }, () => { this.input.yaw = 0; });
+
+                // Virtual Joystick Touch/Mouse Drag
+                const joyZone = document.getElementById('joystick-zone');
+                const joyKnob = document.getElementById('joystick-knob');
+                let joyActive = false;
+
+                const updateJoystick = (clientX, clientY) => {
+                    const rect = joyZone.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const maxR = rect.width * 0.4;
+                    let dx = clientX - cx;
+                    let dy = clientY - cy;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist > maxR) {
+                        dx = (dx / dist) * maxR;
+                        dy = (dy / dist) * maxR;
+                    }
+                    joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+                    this.input.roll = -(dx / maxR);
+                    this.input.pitch = (dy / maxR); // Pull down = Climb (+pitch)
+                };
+
+                joyZone.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    joyActive = true;
+                    joyZone.setPointerCapture(e.pointerId);
+                    updateJoystick(e.clientX, e.clientY);
+                });
+                joyZone.addEventListener('pointermove', (e) => {
+                    if (!joyActive) return;
+                    updateJoystick(e.clientX, e.clientY);
+                });
+                const resetJoy = () => {
+                    joyActive = false;
+                    joyKnob.style.transform = 'translate(-50%, -50%)';
+                    this.input.roll = 0;
+                    this.input.pitch = 0;
+                };
+                joyZone.addEventListener('pointerup', resetJoy);
+                joyZone.addEventListener('pointercancel', resetJoy);
+
+                // Hangar Drag-to-Rotate
+                let hangarDrag = false;
+                let lastDragX = 0;
+                this.canvas.addEventListener('pointerdown', (e) => {
+                    if (this.mode === 'HANGAR') {
+                        hangarDrag = true;
+                        lastDragX = e.clientX;
+                    }
+                });
+                window.addEventListener('pointermove', (e) => {
+                    if (hangarDrag && this.mode === 'HANGAR') {
+                        this.hangarRotY += (e.clientX - lastDragX) * 0.01;
+                        lastDragX = e.clientX;
+                    }
+                });
+                window.addEventListener('pointerup', () => { hangarDrag = false; });
+
+                // PC Keyboard Controls
+                window.addEventListener('keydown', (e) => {
+                    if (e.code === 'KeyW' || e.code === 'ArrowUp') this.input.pitch = -1;
+                    if (e.code === 'KeyS' || e.code === 'ArrowDown') this.input.pitch = 1;
+                    if (e.code === 'KeyA' || e.code === 'ArrowLeft') this.input.roll = 1;
+                    if (e.code === 'KeyD' || e.code === 'ArrowRight') this.input.roll = -1;
+                    if (e.code === 'KeyQ') this.input.yaw = 1;
+                    if (e.code === 'KeyE') this.input.yaw = -1;
+                    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.input.accel = true;
+                    if (e.code === 'ControlLeft' || e.code === 'ControlRight') this.input.decel = true;
+                    if (e.code === 'KeyB') this.input.brake = true;
+                    if (e.code === 'Space' && this.mode === 'PLAYING') {
+                        e.preventDefault();
+                        this.triggerFireWeapon();
+                    }
+                    if (e.code === 'KeyC' && this.mode === 'PLAYING') this.toggleCameraMode();
+                    if (e.code === 'KeyM') {
+                        const mapEl = document.getElementById('screen-map');
+                        mapEl.style.display = mapEl.style.display === 'flex' ? 'none' : 'flex';
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    if (['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'].includes(e.code)) this.input.pitch = 0;
+                    if (['KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'].includes(e.code)) this.input.roll = 0;
+                    if (['KeyQ', 'KeyE'].includes(e.code)) this.input.yaw = 0;
+                    if (['ShiftLeft', 'ShiftRight'].includes(e.code)) this.input.accel = false;
+                    if (['ControlLeft', 'ControlRight'].includes(e.code)) this.input.decel = false;
+                    if (e.code === 'KeyB') this.input.brake = false;
+                });
+
+                // Window Resize
+                window.addEventListener('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            }
+
+            toggleCameraMode() {
+                this.cameraMode = this.cameraMode === 'THIRD' ? 'FIRST' : 'THIRD';
+                document.getElementById('hud-cam-label').textContent = this.cameraMode === 'THIRD' ? '3RD PERSON' : 'COCKPIT';
+                document.getElementById('cockpit-overlay').style.display = this.cameraMode === 'FIRST' ? 'block' : 'none';
+                this.playerMesh.visible = (this.cameraMode === 'THIRD');
+                sound.playRadioBeep(false);
+            }
+
+            triggerFireWeapon() {
+                const now = performance.now() / 1000;
+                if (now - this.lastFireTime < this.selectedWeapon.cooldown) return;
+                this.lastFireTime = now;
+
+                const spawnOffset = new THREE.Vector3(0, -1.2, -4).applyQuaternion(this.jetQuat);
+                const spawnPos = this.jetPos.clone().add(spawnOffset);
+                this.ordnance.fire(this.selectedWeapon, spawnPos, this.jetQuat, this.speed, this.targetCity);
+            }
+
+            pollGamepad() {
+                if (!navigator.getGamepads) return;
+                const gp = navigator.getGamepads()[0];
+                if (!gp) return;
+                if (Math.abs(gp.axes[0]) > 0.15) this.input.roll = -gp.axes[0];
+                if (Math.abs(gp.axes[1]) > 0.15) this.input.pitch = gp.axes[1];
+                if (gp.buttons[7] && gp.buttons[7].pressed) this.input.accel = true;
+                if (gp.buttons[6] && gp.buttons[6].pressed) this.input.decel = true;
+                if (gp.buttons[0] && gp.buttons[0].pressed && this.mode === 'PLAYING') this.triggerFireWeapon();
+            }
+
+            updateFlightPhysics(dt) {
+                this.pollGamepad();
+
+                const jetSpec = this.selectedAircraft;
+                const maxWorldSpeed = (jetSpec.maxSpeed / 1200) * 145; // Scaled world units/s
+                const agilityFactor = jetSpec.agility / 90;
+
+                // Throttle Control
+                if (this.input.accel) this.throttle = Math.min(1.0, this.throttle + 0.45 * dt);
+                if (this.input.decel) this.throttle = Math.max(0.0, this.throttle - 0.45 * dt);
+                if (this.input.brake) {
+                    this.throttle = Math.max(0.0, this.throttle - 0.75 * dt);
+                    this.speed = Math.max(0, this.speed - 55 * dt);
+                }
+
+                // Auto Takeoff Assistance
+                if (this.autoTakeoffActive) {
+                    this.throttle = 1.0;
+                    if (this.speed > 52 && this.jetPos.y < 140) {
+                        this.input.pitch = 0.45;
+                    } else if (this.jetPos.y >= 140) {
+                        this.input.pitch = 0;
+                        this.autoTakeoffActive = false;
+                        this.showAlert('AIRBORNE // MISSION ACTIVE', `목표 도시 ${this.targetCity.name}(${this.targetCity.kr}) 방향으로 기수를 선회하십시오.`);
+                    }
+                }
+
+                // Target Speed from Throttle
+                const targetSpeed = this.throttle * maxWorldSpeed;
+                this.speed += (targetSpeed - this.speed) * 1.15 * dt;
+
+                // Angular Rotations (Pitch, Roll, Yaw)
+                const pitchDir = this.invertPitch ? -this.input.pitch : this.input.pitch;
+                const controlAuthority = Math.min(1.0, this.speed / 42);
+
+                const pitchRate = pitchDir * 1.35 * agilityFactor * controlAuthority * dt;
+                const rollRate = this.input.roll * 2.35 * agilityFactor * controlAuthority * dt;
+                const yawRate = this.input.yaw * 0.75 * agilityFactor * dt;
+
+                const qPitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pitchRate);
+                const qRoll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rollRate);
+                const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawRate);
+
+                // Banked turn auto-coordination (realistic aircraft banking induces smooth heading turn)
+                const euler = new THREE.Euler().setFromQuaternion(this.jetQuat, 'YXZ');
+                const bankTurn = Math.sin(euler.z) * 0.65 * controlAuthority * dt;
+                const qBankYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bankTurn);
+
+                if (!this.isGrounded) {
+                    this.jetQuat.multiply(qPitch).multiply(qRoll).multiply(qYaw);
+                    this.jetQuat.premultiply(qBankYaw);
+                } else {
+                    // On runway: allow nose rotation only above takeoff rotation speed (Vr = 46)
+                    this.jetQuat.premultiply(qYaw);
+                    if (this.speed > 46 && pitchDir > 0) {
+                        this.jetQuat.multiply(qPitch);
+                    }
+                }
+                this.jetQuat.normalize();
+
+                // Forward Movement & Aerodynamic Lift / Gravity
+                const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.jetQuat);
+                this.jetPos.addScaledVector(forward, this.speed * dt);
+
+                // Gravity vs Lift
+                const liftFactor = Math.min(1.0, this.speed / 48);
+                if (!this.isGrounded) {
+                    const gravityDrop = (1.0 - liftFactor) * 18 * dt;
+                    this.jetPos.y -= gravityDrop;
+                }
+
+                // Ground / Runway Terrain Collision Check
+                const groundHeight = Math.max(0, this.world.getTerrainHeight(this.jetPos.x, this.jetPos.z));
+                if (this.jetPos.y <= groundHeight + 1.55) {
+                    this.jetPos.y = groundHeight + 1.55;
+                    this.isGrounded = true;
+                    // Level roll on runway
+                    const levelEuler = new THREE.Euler().setFromQuaternion(this.jetQuat, 'YXZ');
+                    levelEuler.z = 0;
+                    if (levelEuler.x < 0) levelEuler.x = 0;
+                    this.jetQuat.setFromEuler(levelEuler);
+                } else {
+                    this.isGrounded = false;
+                    document.getElementById('takeoff-guide-box').style.display = 'none';
+                }
+
+                // Ceiling Clamp
+                const maxAltUnits = (jetSpec.maxAlt / 55000) * 950;
+                if (this.jetPos.y > maxAltUnits) this.jetPos.y = maxAltUnits;
+
+                // Apply Transform to Player 3D Mesh
+                this.playerMesh.position.copy(this.jetPos);
+                this.playerMesh.quaternion.copy(this.jetQuat);
+
+                // Animate Afterburner Plumes
+                const flames = this.playerMesh.userData.flames || [];
+                const flameScale = 0.2 + this.throttle * 1.4 + (this.throttle > 0.8 ? Math.random() * 0.35 : 0);
+                flames.forEach(f => {
+                    f.scale.set(0.7 + this.throttle * 0.4, 0.7 + this.throttle * 0.4, flameScale);
+                });
+
+                // Update Web Audio
+                sound.updateFlightAudio(this.throttle, this.speed / maxWorldSpeed, true);
+
+                // Update Camera (3rd Person Chase vs 1st Person Cockpit)
+                if (this.cameraMode === 'THIRD') {
+                    const speedRatio = this.speed / maxWorldSpeed;
+                    const shake = speedRatio > 0.82 ? (Math.random() - 0.5) * 0.16 : 0;
+                    const chaseOffset = new THREE.Vector3(shake, 3.6 + shake, 14.5 + speedRatio * 4.5).applyQuaternion(this.jetQuat);
+                    const desiredCamPos = this.jetPos.clone().add(chaseOffset);
+                    this.camera.position.lerp(desiredCamPos, Math.min(1, 14 * dt));
+
+                    const lookTarget = this.jetPos.clone().add(new THREE.Vector3(0, 1.2, -25).applyQuaternion(this.jetQuat));
+                    this.camera.lookAt(lookTarget);
+                    this.camera.fov = 60 + speedRatio * 14;
+                    this.camera.updateProjectionMatrix();
+                } else {
+                    const cockpitPos = this.jetPos.clone().add(new THREE.Vector3(0, 0.95, -1.8).applyQuaternion(this.jetQuat));
+                    this.camera.position.copy(cockpitPos);
+                    this.camera.quaternion.copy(this.jetQuat);
+                    this.camera.fov = 68;
+                    this.camera.updateProjectionMatrix();
+                }
+
+                // Update HUD Telemetry & Navigation
+                this.updateHUD(maxWorldSpeed);
+            }
+
+            updateHUD(maxWorldSpeed) {
+                const knots = Math.round((this.speed / maxWorldSpeed) * this.selectedAircraft.maxSpeed);
+                const altFt = Math.max(0, Math.round((this.jetPos.y - 2.0) * 58));
+                const euler = new THREE.Euler().setFromQuaternion(this.jetQuat, 'YXZ');
+                const heading = Math.round((-euler.y * 180 / Math.PI + 360) % 360);
+
+                document.getElementById('hud-speed').textContent = knots;
+                document.getElementById('hud-alt').textContent = altFt.toLocaleString();
+                document.getElementById('hud-hdg').textContent = String(heading).padStart(3, '0');
+                document.getElementById('hud-throttle-pct').textContent = `${Math.round(this.throttle * 100)}%`;
+
+                if (this.cameraMode === 'FIRST') {
+                    document.getElementById('mfd-eng1').textContent = `${Math.round(40 + this.throttle * 60)}%`;
+                    document.getElementById('mfd-g').textContent = `${(1.0 + Math.abs(this.input.pitch) * 3.8).toFixed(1)}G`;
+                }
+
+                // Waypoint Navigation Calculation
+                const dx = this.targetCity.x - this.jetPos.x;
+                const dz = this.targetCity.z - this.jetPos.z;
+                const distUnits = Math.hypot(dx, dz);
+                const distKm = (distUnits * 0.12).toFixed(1);
+                const bearing = Math.round((Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360);
+
+                document.getElementById('hud-target-dist').textContent = `${distKm} KM`;
+                document.getElementById('hud-target-brg').textContent = `${String(bearing).padStart(3, '0')}°`;
+                document.getElementById('wp-marker-dist').textContent = `${distKm}KM`;
+
+                // ETA Calculation
+                if (this.speed > 5) {
+                    const sec = Math.round(distUnits / this.speed);
+                    const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+                    const ss = String(sec % 60).padStart(2, '0');
+                    document.getElementById('hud-target-eta').textContent = `${mm}:${ss}`;
+                } else {
+                    document.getElementById('hud-target-eta').textContent = '--:--';
+                }
+
+                // Target Arrival Notification
+                if (distUnits < 110 && this.lastArrivedCity !== this.targetCity.id) {
+                    this.lastArrivedCity = this.targetCity.id;
+                    this.showAlert(`ARRIVED AT ${this.targetCity.name} AIRSPACE`, `${this.targetCity.kr} 작전 구역 진입 완료! 주요 랜드마크: ${this.targetCity.landmarks.join(', ')}`);
+                }
+
+                // Project 3D Waypoint Marker onto Screen
+                const wpWorld = new THREE.Vector3(this.targetCity.x, 45, this.targetCity.z);
+                const wpProjected = wpWorld.clone().project(this.camera);
+                const wpEl = document.getElementById('hud-3d-waypoint');
+
+                if (wpProjected.z < 1) {
+                    const sx = (wpProjected.x * 0.5 + 0.5) * window.innerWidth;
+                    const sy = (-wpProjected.y * 0.5 + 0.5) * window.innerHeight;
+                    wpEl.style.display = 'flex';
+                    wpEl.style.left = `${Math.max(40, Math.min(window.innerWidth - 40, sx))}px`;
+                    wpEl.style.top = `${Math.max(50, Math.min(window.innerHeight - 50, sy))}px`;
+                } else {
+                    wpEl.style.display = 'none';
+                }
+
+                // Render Center HUD Pitch Ladder & Velocity Vector
+                this.renderReticleHUD(euler);
+
+                // Render Top-Right Radar Minimap
+                this.tacticalMap.renderMinimap(this.jetPos, euler.y, this.targetCity);
+            }
+
+            renderReticleHUD(euler) {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                if (this.reticleCanvas.width !== w || this.reticleCanvas.height !== h) {
+                    this.reticleCanvas.width = w;
+                    this.reticleCanvas.height = h;
+                }
+
+                const ctx = this.reticleCtx;
+                ctx.clearRect(0, 0, w, h);
+
+                const cx = w / 2;
+                const cy = h / 2;
+
+                ctx.save();
+                ctx.translate(cx, cy);
+
+                // Center Bore-sight Crosshair
+                ctx.strokeStyle = 'rgba(0, 240, 255, 0.85)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-18, 0); ctx.lineTo(-6, 0);
+                ctx.moveTo(6, 0); ctx.lineTo(18, 0);
+                ctx.moveTo(0, -14); ctx.lineTo(0, -5);
+                ctx.stroke();
+
+                // Artificial Horizon & Roll Indicator
+                ctx.rotate(-euler.z);
+                const pitchOffset = (euler.x * 180 / Math.PI) * 3.2;
+
+                ctx.strokeStyle = 'rgba(57, 255, 20, 0.65)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-75, pitchOffset);
+                ctx.lineTo(-28, pitchOffset);
+                ctx.moveTo(28, pitchOffset);
+                ctx.lineTo(75, pitchOffset);
+                ctx.stroke();
+
+                // Pitch Ladder Rungs (+10, -10)
+                ctx.font = '10px Orbitron';
+                ctx.fillStyle = 'rgba(57, 255, 20, 0.8)';
+                [-32, 32].forEach((offset, idx) => {
+                    const y = pitchOffset + offset;
+                    ctx.beginPath();
+                    ctx.moveTo(-42, y); ctx.lineTo(-20, y);
+                    ctx.moveTo(20, y); ctx.lineTo(42, y);
+                    ctx.stroke();
+                    ctx.fillText(idx === 0 ? '10' : '-10', 46, y + 3);
+                });
+
+                ctx.restore();
+            }
+
+            animate(now) {
+                requestAnimationFrame(this.animate);
+
+                const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+                this.lastTime = now;
+
+                // FPS Counter
+                this.fpsFrames++;
+                this.fpsTime += dt;
+                if (this.fpsTime >= 0.5) {
+                    const fps = Math.round(this.fpsFrames / this.fpsTime);
+                    document.getElementById('hud-fps').textContent = fps;
+                    this.fpsFrames = 0;
+                    this.fpsTime = 0;
+                }
+
+                // Update World Traffic & AI Jets
+                this.world.update(dt, this.jetPos);
+                this.ordnance.update(dt);
+
+                // Mode-Specific Camera & Physics
+                if (this.mode === 'MENU') {
+                    sound.updateFlightAudio(0, 0, false);
+                    const t = now * 0.00018;
+                    // Cinematic Orbit over Seoul & Korean Peninsula
+                    this.camera.position.set(
+                        CITIES[0].x + Math.cos(t) * 260,
+                        145,
+                        CITIES[0].z + Math.sin(t) * 260
+                    );
+                    this.camera.lookAt(CITIES[0].x, 35, CITIES[0].z);
+                    this.playerMesh.position.set(OSAN_AB.x - 20, 3.6, OSAN_AB.z + 95);
+                } else if (this.mode === 'HANGAR') {
+                    sound.updateFlightAudio(0, 0, false);
+                    this.hangarPivot.position.set(OSAN_AB.x, 120, OSAN_AB.z);
+                    this.hangarPivot.rotation.y = this.hangarRotY;
+                    this.hangarRotY += 0.35 * dt;
+                    this.camera.position.set(OSAN_AB.x, 124.5, OSAN_AB.z + 18);
+                    this.camera.lookAt(OSAN_AB.x, 120, OSAN_AB.z);
+                } else if (this.mode === 'PLAYING') {
+                    this.updateFlightPhysics(dt);
+                }
+
+                // If Tactical Map Modal is open, keep rendering it live
+                if (document.getElementById('screen-map').style.display === 'flex') {
+                    const euler = new THREE.Euler().setFromQuaternion(this.jetQuat, 'YXZ');
+                    this.tacticalMap.renderFullMap(this.jetPos, euler.y, this.targetCity);
+                }
+
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        // Initialize Application on Window Load
+        window.onload = function() {
+            window.gameApp = new KoreanAirOperationsApp();
+        };
+    })();
+    </script>
+</body>
+</html>
